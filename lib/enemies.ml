@@ -32,9 +32,9 @@ let ( **. ) i f = float_of_int i *. f
    ============================================================================ *)
 
 (* Constants that represent how fast an enemy scales off of round number. *)
-let fast_s = 1.15
-let medium_s = 1.05
-let slow_s = 1.025
+let fast_s = 0.15
+let medium_s = 0.05
+let slow_s = 0.025
 
 (**Contains the pool of enemies. Entry [0] corresponds to common enemies, Entry
    [1] corresponds to "elite" enemies, Entry [2] corresponds to "boss" enemies.
@@ -59,12 +59,10 @@ let enemy_pool =
 let make_enemy name hp atk def gold_drop =
   { name; hp; max_hp = hp; atk; def; block = 0; gold_drop; intent = Pass }
 
-(** [init_enemies rng round] chooses one kind of enemy randomly using [rng] and
-    initializes its stats scaled by [round]. *)
-let init_enemies rng round =
-  (* randomness isn't implemented yet, so it currently just pulls the ghoul from
-     the pool. *)
-  let name, stats, scale, count = enemy_pool.(0).(0) in
+(**[pull_enemy] is a helper function that pulls the enemy stats out of the enemy
+   pool given the index values.*)
+let pull_enemy i j round =
+  let name, stats, scale, count = enemy_pool.(i).(j) in
   let helper_tup_of_lst lst =
     (* extracts the stats out of the list part of the enemy data *)
     match lst with
@@ -72,9 +70,32 @@ let init_enemies rng round =
     | _ -> failwith ("Malformed enemy data error for: " ^ name)
   in
   let hp, atk, def, gd =
-    stats |> List.map (fun x -> int_of_float (x **. scale)) |> helper_tup_of_lst
+    stats
+    |> List.map (fun x -> int_of_float (x **. (1. +. (scale *.* round))))
+    |> helper_tup_of_lst
   in
+  (name, hp, atk, def, gd, count)
 
+(**[_pull_enemy i j] immediately constructs an enemy from the matrix value
+   located at ([i], [j]) inside the enemy pool with a scaling based on round 0.
+*)
+let _pull_enemy i j =
+  let name, hp, atk, def, gold_drop, _ = pull_enemy i j 0 in
+  make_enemy name hp atk def gold_drop
+
+(** [init_enemies rng round] chooses one kind of enemy randomly using [rng] and
+    initializes its stats scaled by [round]. *)
+let init_enemies rng round =
+  let randval = Random.State.int_in_range rng ~min:1 ~max:100 in
+  (* default randomness bound: 1-80 = common enemy, 81-100 *)
+  let difficulty = if randval <= 80 then 0 else 1 in
+  (* randomness isn't implemented yet, so it currently just pulls the ghoul from
+     the pool. *)
+  let diff_pool = enemy_pool.(difficulty) in
+  let randval =
+    Random.State.int_in_range rng ~min:0 ~max:(Array.length diff_pool)
+  in
+  let name, hp, atk, def, gd, count = pull_enemy difficulty randval round in
   let rec helper_init_enemy acc count =
     if count > 0 then
       helper_init_enemy (make_enemy name hp atk def gd :: acc) (count - 1)

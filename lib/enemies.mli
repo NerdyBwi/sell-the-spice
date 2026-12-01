@@ -25,6 +25,13 @@ val make_enemy : string -> int -> int -> int -> int -> t
     [name], starting [hp], base [atk], base [defense], base [gold_drop], and a
     [scale] factor for deterministic testing. *)
 
+val _pull_enemy : int -> int -> t
+(** [pull_enemy difficulty index] pulls the enemy from the [difficulty] pool
+    located at [index]. For the [difficulty] field, input [0] for common
+    enemies, [1] for elite enemies, [2] for boss enemies. Intended for testing.
+    Will raise an [Invalid_argument] error if the index is out of bounds of the
+    pool. *)
+
 (* ============================================================================
    State functions
    ============================================================================ *)
