@@ -51,9 +51,15 @@ let display_combat combat =
 let loop_shop rng title player =
   Display.print_section title;
   let shop = Shop.init_shop rng player in
-  let rec shop_loop state =
+
+  let rec shop_loop state last_message =
     if Shop.check_shop_status state = Shop.Leaving then state.Shop.player
-    else
+    else (
+      (* Display feedback from the previous action. *)
+      (match last_message with
+      | Some message -> Display.print_shop_message message
+      | None -> ());
+
       let items = Shop.get_all_data state.Shop.shop in
       let item_count = List.length items in
       let status = Shop.check_shop_status state in
@@ -80,19 +86,24 @@ let loop_shop rng title player =
       in
 
       let updated_state, result = Shop.run_shop state input in
-      (match result with
-      | Shop.Complete -> Display.print_shop_message "Action completed."
-      | Shop.Empty_slot -> Display.print_shop_message "That slot is empty."
-      | Shop.Not_enough_gold ->
-          Display.print_shop_message "You don't have enough gold."
-      | Shop.Not_enough_good ->
-          Display.print_shop_message "You don't have that good to sell."
-      | Shop.Not_sellable -> Display.print_shop_message "Cards cannot be sold."
-      | Shop.Invalid_action ->
-          Display.print_shop_message "Invalid choice. Try again.");
-      shop_loop updated_state
+      let message =
+        match result with
+        | Shop.Complete -> "Action completed."
+        | Shop.Empty_slot -> "That slot is empty."
+        | Shop.Not_enough_gold ->
+            "You don't have enough gold."
+        | Shop.Not_enough_good ->
+            "You don't have that good to sell."
+        | Shop.Not_sellable -> "Cards cannot be sold."
+        | Shop.Invalid_action ->
+            "Invalid choice. Try again."
+      in
+
+      (* Carry the feedback into the next shop screen. *)
+      shop_loop updated_state (Some message))
   in
-  shop_loop shop
+
+  shop_loop shop None
 
 (** [run_combat rng player] runs a combat encounter and returns the player after
     combat ends. *)
@@ -100,20 +111,55 @@ let run_combat rng player =
   Display.print_section "COMBAT";
   let enemies = Enemies.init_enemies rng 1 in
   let combat = Combat.init_combat rng player enemies in
-  let rec combat_loop () =
+
+  let rec combat_loop last_message =
+    (* Display feedback from the previous action before the new status. *)
+    (match last_message with
+    | Some message -> Display.print_message message
+    | None -> ());
+
     display_combat combat;
+
     if not (Combat.is_over combat) then (
       Display.print_message
         "Choose a card number to play. (There is no end turn button yet, so \
          press Enter when you have played 3 cards):";
+
       let input = read_line () |> String.trim in
       let card_index = int_of_string_opt input in
-      Combat.run_combat rng combat card_index;
-      combat_loop ())
+
+      let cards_played_before = Combat.get_cards_played combat in
+      let turn_before = Combat.get_turn combat in
+
+      (* Invalid input is handled here so that the player receives feedback. *)
+      let message =
+        match card_index with
+        | Some number
+          when number >= 1 && number <= List.length (Combat.get_hand combat) ->
+            Combat.run_combat rng combat card_index;
+
+            let cards_played_after = Combat.get_cards_played combat in
+            let turn_after = Combat.get_turn combat in
+
+            if turn_after > turn_before then
+              "Turn ended. Enemy actions resolved."
+            else if cards_played_after > cards_played_before then
+              "Card played successfully."
+            else
+              "Invalid choice or card could not be played. Try again."
+        | _ ->
+            Combat.run_combat rng combat card_index;
+            "Invalid input. Please enter a valid card number."
+      in
+
+      combat_loop (Some message))
   in
-  combat_loop ();
+
+  combat_loop None;
   Display.print_section "COMBAT OVER";
+
   let updated_player = Combat.get_player combat in
+
   if Player.check_alive updated_player then
     List.iter
       (fun enemy ->
@@ -124,6 +170,7 @@ let run_combat rng player =
           | Error message -> Display.print_message message)
       enemies
   else Display.print_message "You were defeated.";
+
   updated_player
 
 (** [choose_encounter rng] randomly selects a shop (30%) or fight (70%) using
