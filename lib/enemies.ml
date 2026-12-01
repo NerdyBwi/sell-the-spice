@@ -44,6 +44,7 @@ let slow_s = 1.025
 let enemy_pool =
   [|
     [|
+      ("sandbag", [ 5000; 0; 0; 0 ], 1., 1);
       ("Ghoul", [ 50; 5; 5; 5 ], fast_s, 1);
       ("Bandit", [ 85; 10; 2; 10 ], fast_s, 1);
     |];

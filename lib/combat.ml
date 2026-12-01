@@ -11,8 +11,9 @@ type t = {
   mutable status : status;
   mutable turn : int;
   mutable cards_played : int;
-  (* contains a counter for where the draw should start from *)
-  mutable draw_pile : Cards.t array * int;
+  (* i've never played slay the spire btw *)
+  mutable draw_pile : Cards.t list;
+  mutable discard_pile : Cards.t list;
   mutable hand : Cards.t list;
 }
 
@@ -22,7 +23,7 @@ let max_cards_per_turn = 3
 
 (**Variable that can be changed internally to change the number of cards drawn
    per turn. *)
-let max_cards_drawn_per_turn = 5
+let default_cards_drawn_per_turn = 5
 
 (** float * int operator *)
 let ( *.* ) f i = f *. float_of_int i
@@ -53,6 +54,24 @@ let get_hand s = s.hand
     current turn. *)
 let get_cards_played s = s.cards_played
 
+(**[get_draw_pile state] retrieves the draw pile *)
+let get_draw_pile s = s.draw_pile
+
+(**[get_discard_pile state] retrieves the draw pile *)
+let get_discard_pile s = s.discard_pile
+
+(**[mutate_draw_pile state new_draw_pile] mutates the draw pile to be
+   [new_draw_pile]*)
+let mutate_draw_pile s d = s.draw_pile <- d
+
+(**[mutate_discard_pile state new_discard_pile] mutates the draw pile to be
+   [new_discard_pile]*)
+let mutate_discard_pile s d = s.discard_pile <- d
+
+(**[mutate_hand state new_hand] mutates the current combat state's hand to be
+   [new_hand]*)
+let mutate_hand s d = s.hand <- d
+
 (** [is_over state] checks if the combat encounter has ended. *)
 let is_over s =
   match s.status with
@@ -74,29 +93,47 @@ let shuffle_error e =
 (**[draw_hand state] takes a combat state and draws [max_cards_per_turn] cards
    from the draw_pile.*)
 let draw_hand rng state =
-  let draw_deck, start_i = state.draw_pile in
-  let size = Array.length draw_deck in
-  let rec construct_hand acc loc counter =
+  let draw_pile = get_draw_pile state in
+  let discard_pile = get_discard_pile state in
+  let rec construct_hand acc counter lst =
     (* Recursive helper method for drawing cards. [acc] is the accumulator list,
-       [loc] is the current position in the array, [counter] is current the
-       number of cards drawn *)
-    if counter >= max_cards_drawn_per_turn || loc >= size then (acc, loc)
-    else
-      let acc' = draw_deck.(loc) :: acc in
-      construct_hand acc' (loc + 1) (counter + 1)
+       [counter] is current the number of cards drawn. Returns the [acc], the
+       remaining cards from the draw pile (if there are any), and the
+       [counter]. *)
+    match lst with
+    | [] -> (acc, [], counter)
+    | top :: rest ->
+        if counter >= default_cards_drawn_per_turn then (acc, lst, counter)
+        else
+          let acc' = top :: acc in
+          construct_hand acc' (counter + 1) rest
   in
-  let new_hand, end_i = construct_hand [] start_i 0 in
-  if end_i < size then (
+  let new_hand, remaining_draw, end_i = construct_hand [] 0 draw_pile in
+  mutate_draw_pile state remaining_draw;
+  if end_i < default_cards_drawn_per_turn then
+    (* ran out of cards before draw pile is exhausted / overdrawn case *)
+    match discard_pile with
+    | [] ->
+        (* there are no discarded cards, so we don't draw more *)
+        mutate_hand state new_hand
+    | h :: t -> (
+        (* there are discarded cards, so we start drawing from there. *)
+        let newer_hand, remaining_discards, ender_i =
+          construct_hand new_hand end_i discard_pile
+        in
+        let temp = Array.of_list remaining_discards in
+        match Player.shuffle_deck rng temp with
+        | Error e -> failwith (shuffle_error e)
+        | Ok _ ->
+            let remaining_discards = Array.to_list temp in
+            mutate_draw_pile state remaining_discards;
+            (* we reset the discard pile after drawing from it. *)
+            mutate_discard_pile state [];
+            mutate_hand state newer_hand)
+  else (
     (* not overdrawn case *)
-    state.draw_pile <- (draw_deck, end_i);
-    state.hand <- new_hand)
-  else
-    (* overdrawn case *)
-    match Player.shuffle_deck rng draw_deck with
-    | Error e -> failwith (shuffle_error e)
-    | Ok _ ->
-        state.draw_pile <- (draw_deck, 0);
-        state.hand <- new_hand
+    mutate_hand state new_hand;
+    mutate_draw_pile state remaining_draw)
 
 (** [init_combat rng player enemies] initializes a combat encounter (state)
     between [player] and [enemies]. *)
@@ -115,7 +152,8 @@ let init_combat rng (player : Player.t) (enemies : Enemies.t list) =
           status = Ongoing;
           turn = 1;
           cards_played = 0;
-          draw_pile = (draw_pile, 0);
+          draw_pile = Array.to_list draw_pile;
+          discard_pile = [];
           hand = [];
         }
       in
@@ -215,16 +253,22 @@ let play_card (i : int) (s : t) =
           | Error e ->
               (* card was not consumed, so we don't remove it *) Error e
           | Ok () ->
-              (* card was consumed, so we do remove it *)
-              Ok (s.hand <- new_hand))
+              (* card was consumed, so we discard it and remove it from hand.*)
+              let current_discard = get_discard_pile s in
+              let new_discard = selected_card :: current_discard in
+              print_endline "discard mutation attempted!";
+              mutate_discard_pile s new_discard;
+              Ok (mutate_hand s new_hand))
 
 (** [end_turn rng state] ends the player's turn and executes the enemies' turn.
 *)
 let end_turn (rng : Random.State.t) (state : t) =
-  (* draws a new hand at the end of the player's turn *)
   if (not (Player.check_alive state.player)) || find_enemy state.enemies = None
   then state.status <- Finished
   else begin
+    (* put the remaining hand into the discard pile *)
+    get_hand state @ get_discard_pile state |> mutate_discard_pile state;
+    (* draws a new hand at the end of the player's turn *)
     draw_hand rng state;
     List.iter (fun enemy -> execute_enemy_turn enemy state) state.enemies;
     state.block <- 0;
