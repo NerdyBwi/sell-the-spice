@@ -90,75 +90,90 @@ let shuffle_error e =
      in combat!"
     e
 
-(**[draw_hand state] takes a combat state and draws [max_cards_per_turn] cards
-   from the draw_pile.*)
-let draw_hand rng state =
+(** match case that raises an exception if a shuffle failed. *)
+let shuffle_is_ok r =
+  match r with
+  | Ok _ -> ()
+  | Error e -> failwith (shuffle_error e)
+
+(**[draw_card state] draws a card from the draw pile field. The drawn card is
+   removed from the draw pile and returned as a result. Returns an [Error] if no
+   more cards can be drawn.
+
+   This function only ever draws from the draw pile. *)
+let draw_card state =
   let draw_pile = get_draw_pile state in
-  let discard_pile = get_discard_pile state in
-  let rec construct_hand acc counter lst =
-    (* Recursive helper method for drawing cards. [acc] is the accumulator list,
-       [counter] is current the number of cards drawn. Returns the [acc], the
-       remaining cards from the draw pile (if there are any), and the
-       [counter]. *)
-    match lst with
-    | [] -> (acc, [], counter)
-    | top :: rest ->
-        if counter >= default_cards_drawn_per_turn then (acc, lst, counter)
-        else
-          let acc' = top :: acc in
-          construct_hand acc' (counter + 1) rest
+  match draw_pile with
+  | card :: rest ->
+      mutate_draw_pile state rest;
+      Ok card
+  | [] -> Error ()
+
+(**[revive_draw_pile state] moves the cards from the discard pile into the draw
+   pile, shuffles the draw pile, and then empties the discard pile. *)
+let revive_draw_pile rng state =
+  let frankenstein =
+    get_draw_pile state @ get_discard_pile state |> Array.of_list
   in
-  let new_hand, remaining_draw, end_i = construct_hand [] 0 draw_pile in
-  mutate_draw_pile state remaining_draw;
-  if end_i < default_cards_drawn_per_turn then
-    (* ran out of cards before draw pile is exhausted / overdrawn case *)
-    match discard_pile with
-    | [] ->
-        (* there are no discarded cards, so we don't draw more *)
-        mutate_hand state new_hand
-    | h :: t -> (
-        (* there are discarded cards, so we start drawing from there. *)
-        let newer_hand, remaining_discards, ender_i =
-          construct_hand new_hand end_i discard_pile
-        in
-        let temp = Array.of_list remaining_discards in
-        match Player.shuffle_deck rng temp with
-        | Error e -> failwith (shuffle_error e)
-        | Ok _ ->
-            let remaining_discards = Array.to_list temp in
-            mutate_draw_pile state remaining_discards;
-            (* we reset the discard pile after drawing from it. *)
-            mutate_discard_pile state [];
-            mutate_hand state newer_hand)
-  else (
-    (* not overdrawn case *)
-    mutate_hand state new_hand;
-    mutate_draw_pile state remaining_draw)
+  shuffle_is_ok (Player.shuffle_deck rng frankenstein);
+  mutate_draw_pile state (Array.to_list frankenstein);
+  mutate_discard_pile state []
+
+(**[draw_hand state amount] takes a combat state and draws [amount] cards from
+   the [draw_pile].
+
+   If all cards from the [draw_pile] have been drawn, it will move the
+   [discard_pile] into the [draw_pile] and attempt to draw the remaining cards.
+   If this redraw fails, then the hand will be left at the less-than-maximum
+   hand.*)
+let draw_hand rng state amount =
+  let rec draw_loop acc state counter =
+    (* draws cards from the draw pile until the draw pile is empty or the max
+       cards per turn has been hit. *)
+    if counter < amount then
+      match draw_card state with
+      | Ok card -> draw_loop (card :: acc) state (counter + 1)
+      | Error _ -> (* no more cards in draw pile *) Error acc
+    else (* max cards have been drawn *)
+      Ok acc
+  in
+  let draw_pile_hand = draw_loop [] state 0 in
+  let redrawn_hand =
+    match draw_pile_hand with
+    | Ok lst -> (* no problems in the draw process, we can use this *) lst
+    | Error lst -> (
+        (* we need to check the discard pile for more cards *)
+        revive_draw_pile rng state;
+        match draw_loop lst state (List.length lst) with
+        | Ok thing -> (* now we have a good hand *) thing
+        | Error thing ->
+            (* this hand is short of cards, but that's the player's fault, not
+               ours. *)
+            thing)
+  in
+  mutate_hand state redrawn_hand
 
 (** [init_combat rng player enemies] initializes a combat encounter (state)
     between [player] and [enemies]. *)
 let init_combat rng (player : Player.t) (enemies : Enemies.t list) =
   let draw_pile = Player.get_deck player in
-  match Player.shuffle_deck rng draw_pile with
-  | Error e ->
-      (* an error result here is completely unexpected *)
-      failwith (shuffle_error e)
-  | Ok _ ->
-      let state =
-        {
-          player;
-          block = 0;
-          enemies;
-          status = Ongoing;
-          turn = 1;
-          cards_played = 0;
-          draw_pile = Array.to_list draw_pile;
-          discard_pile = [];
-          hand = [];
-        }
-      in
-      draw_hand rng state;
-      state
+  shuffle_is_ok (Player.shuffle_deck rng draw_pile)
+  (* we always expect this to be ok*);
+  let state =
+    {
+      player;
+      block = 0;
+      enemies;
+      status = Ongoing;
+      turn = 1;
+      cards_played = 0;
+      draw_pile = Array.to_list draw_pile;
+      discard_pile = [];
+      hand = [];
+    }
+  in
+  draw_hand rng state default_cards_drawn_per_turn;
+  state
 
 (** Helper function [find_enemy enemies] finds the first enemy in a list of
     enemies that is not dead and returns it as an option.*)
@@ -256,7 +271,6 @@ let play_card (i : int) (s : t) =
               (* card was consumed, so we discard it and remove it from hand.*)
               let current_discard = get_discard_pile s in
               let new_discard = selected_card :: current_discard in
-              print_endline "discard mutation attempted!";
               mutate_discard_pile s new_discard;
               Ok (mutate_hand s new_hand))
 
@@ -269,7 +283,7 @@ let end_turn (rng : Random.State.t) (state : t) =
     (* put the remaining hand into the discard pile *)
     get_hand state @ get_discard_pile state |> mutate_discard_pile state;
     (* draws a new hand at the end of the player's turn *)
-    draw_hand rng state;
+    draw_hand rng state default_cards_drawn_per_turn;
     List.iter (fun enemy -> execute_enemy_turn enemy state) state.enemies;
     state.block <- 0;
     state.cards_played <- 0;
@@ -289,17 +303,16 @@ let end_turn (rng : Random.State.t) (state : t) =
 
    Does not check if the number of cards played has reached the maximum. *)
 let end_turn_condition state =
-  List.length (get_hand state) <= 0
-  || find_enemy (get_enemies state) = None
+  (* ending turn automatically upon hand being empty is no longer supported *)
+  find_enemy (get_enemies state) = None
   || is_over state (* this condition is probably never met... *)
 
 (** [run_combat rng state input] advances the combat phase by modifying [state]
     when given an [input] action. [None] inputs are needed to initiate enemy
     turns or something. *)
 let run_combat (rng : Random.State.t) (state : t) (input_opt : int option) =
-  if get_cards_played state >= max_cards_per_turn || end_turn_condition state
-  then
-    (* an end turn condition has been met *)
+  if end_turn_condition state then
+    (* an automatic end turn condition has been met *)
     end_turn rng state
   else (* it is the player's turn. *)
     match input_opt with
@@ -307,10 +320,16 @@ let run_combat (rng : Random.State.t) (state : t) (input_opt : int option) =
         (*probably an invalid input, we'll just ignore it and do nothing*)
         ()
     | Some input -> (
-        (*note: we do input - 1 because humans start counting at 1, not 0*)
-        match play_card (input - 1) state with
-        | Error _ -> () (* does nothing *)
-        | Ok () ->
-            state.cards_played <- state.cards_played + 1;
-            if end_turn_condition state then (* recheck end cond. *)
-              end_turn rng state)
+        if input = 0 then (* input 0 is our end turn button / action *)
+          end_turn rng state
+        else if
+          (*note: we do input - 1 because humans start counting at 1, not 0*)
+          state.cards_played >= max_cards_per_turn
+        then ()
+        else
+          match play_card (input - 1) state with
+          | Error _ -> () (* does nothing *)
+          | Ok () ->
+              state.cards_played <- state.cards_played + 1;
+              if end_turn_condition state then (* recheck end cond. *)
+                end_turn rng state)

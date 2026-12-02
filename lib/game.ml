@@ -12,7 +12,7 @@ type encounter =
 let max_stages = 10
 
 (** number of cards the player starts with. must be >=1. *)
-let initial_starting_cards_count = 4
+let initial_starting_cards_count = 7
 
 (** [goods_value player] calculates the total value of the goods currently held
     by [player]. *)
