@@ -44,13 +44,17 @@ let slow_s = 0.025
 let enemy_pool =
   [|
     [|
-      ("sandbag", [ 5000; 0; 0; 0 ], 1., 1);
       ("Ghoul", [ 50; 5; 5; 5 ], fast_s, 1);
       ("Bandit", [ 85; 10; 2; 10 ], fast_s, 1);
+      ("Sentient Cactus", [ 100; 2; 10; 5 ], fast_s, 1);
     |];
-    [| ("jim", [ 67420; 67420; 67420; 67 ], slow_s, 1) |];
+    [| ("Grave Robber", [ 150; 10; 10; 20 ], fast_s, 1) |];
+    [| ("Raider Lord", [ 500; 20; 10; 100 ], medium_s, 1) |];
     (* joke enemies not intended to remain in the final game *)
-    [| ("jim", [ 67420; 67420; 67420; 99 ], slow_s, 1) |];
+    [|
+      ("sandbag", [ 5000; 0; 0; 0 ], 0., 1);
+      ("jim", [ 67420; 67420; 67420; 99 ], slow_s, 1);
+    |];
   |]
 
 (** [make_enemy name hp atk def gold_drop] creates a custom enemy with [name],
@@ -181,7 +185,7 @@ let intent_to_string e =
     on the current combat [turn] number. *)
 let scale_turn turn e =
   if turn > 1 then
-    let scaled_atk = int_of_float (medium_s *.* e.atk) in
+    let scaled_atk = int_of_float ((1. +. medium_s) *.* e.atk) in
     e.atk <- max (e.atk + 1) scaled_atk
 
 (** [get_gold_drop rng enemy] is the amount of gold dropped when [enemy] is
