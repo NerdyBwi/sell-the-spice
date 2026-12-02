@@ -15,6 +15,9 @@ type t = {
   mutable draw_pile : Cards.t list;
   mutable discard_pile : Cards.t list;
   mutable hand : Cards.t list;
+  mutable selected : Cards.t option * Cards.t list;
+      (* contains the card currently selected and the hand to replace the
+         current hand if the card is used. *)
 }
 
 (**Variable that can be changed internally to change the number of cards that
@@ -60,6 +63,13 @@ let get_draw_pile s = s.draw_pile
 (**[get_discard_pile state] retrieves the draw pile *)
 let get_discard_pile s = s.discard_pile
 
+(**[get_selected_card_opt state] retrieves the selected card as an option.*)
+let get_selected_card_opt s = fst s.selected
+
+(**[get_selected_new_hand state] retrieves the new hand if the selected card
+   were to be played and removed. *)
+let get_selected_new_hand s = snd s.selected
+
 (**[mutate_draw_pile state new_draw_pile] mutates the draw pile to be
    [new_draw_pile]*)
 let mutate_draw_pile s d = s.draw_pile <- d
@@ -71,6 +81,10 @@ let mutate_discard_pile s d = s.discard_pile <- d
 (**[mutate_hand state new_hand] mutates the current combat state's hand to be
    [new_hand]*)
 let mutate_hand s d = s.hand <- d
+
+(**[mutate_selected state card_opt new_hand] mutates the current combat state's
+   selected field to be [card_opt, new_hand]*)
+let mutate_selected s c_opt nh = s.selected <- (c_opt, nh)
 
 (** [is_over state] checks if the combat encounter has ended. *)
 let is_over s =
@@ -119,14 +133,14 @@ let revive_draw_pile rng state =
   mutate_draw_pile state (Array.to_list frankenstein);
   mutate_discard_pile state []
 
-(**[draw_hand state amount] takes a combat state and draws [amount] cards from
-   the [draw_pile].
+(**[draw_cards rng state amount] takes a combat state and draws [amount] cards
+   from the [draw_pile].
 
    If all cards from the [draw_pile] have been drawn, it will move the
    [discard_pile] into the [draw_pile] and attempt to draw the remaining cards.
-   If this redraw fails, then the hand will be left at the less-than-maximum
-   hand.*)
-let draw_hand rng state amount =
+   If this redraw fails, then the new hand drawn will be left at the
+   less-than-maximum hand size.*)
+let draw_cards rng state amount =
   let rec draw_loop acc state counter =
     (* draws cards from the draw pile until the draw pile is empty or the max
        cards per turn has been hit. *)
@@ -151,6 +165,12 @@ let draw_hand rng state amount =
                ours. *)
             thing)
   in
+  redrawn_hand
+
+(**[draw_hand rng state amount] is a wrapper function that mutates the hand
+   after drawing cards. *)
+let draw_hand rng state amount =
+  let redrawn_hand = draw_cards rng state amount in
   mutate_hand state redrawn_hand
 
 (** [init_combat rng player enemies] initializes a combat encounter (state)
@@ -170,6 +190,7 @@ let init_combat rng (player : Player.t) (enemies : Enemies.t list) =
       draw_pile = Array.to_list draw_pile;
       discard_pile = [];
       hand = [];
+      selected = (None, []);
     }
   in
   draw_hand rng state default_cards_drawn_per_turn;
@@ -214,7 +235,7 @@ let execute_enemy_turn enemy state =
 
 (** [use_card card state] performs the effect of the [card] during the player's
     turn. Returns an Error if the card cannot be played. *)
-let use_card (c : Cards.t) (s : t) =
+let use_card rng (c : Cards.t) (s : t) =
   let open Cards in
   let effects = get_card_effect c in
   (* temporary implementation will only trigger the first effect listed: *)
@@ -232,13 +253,18 @@ let use_card (c : Cards.t) (s : t) =
           Enemies.add_hp (-1 * damage) target)
   | Defend -> Ok (s.block <- s.block + value)
   | Heal -> Player.add_hp value (get_player s)
-  | Draw -> Error "Unimplemented card type: Draw"
+  | Draw ->
+      let new_cards = draw_cards rng s value in
+      let current_hand = get_hand s in
+      let new_hand = new_cards @ current_hand in
+      Ok (mutate_hand s new_hand)
   | Buff -> Error "Unimplmented card type: Buff"
 
-(** [play_card input state] plays the card associated with [input] from the
-    player's hand. Returns an Error if the card cannot be played / the input is
-    invalid. *)
-let play_card (i : int) (s : t) =
+(** [select_card input state] finds the card associated with [input] from the
+    player's hand, returning the card and the hand with the card removed.
+
+    Returns an Error if the card cannot be selected / the input is invalid. *)
+let select_card (i : int) (s : t) =
   if i < 0 then Error "Invalid input, cannot select a negative hand index."
   else
     let hand = get_hand s in
@@ -263,22 +289,38 @@ let play_card (i : int) (s : t) =
       | None ->
           (* this branch should never occur in theory *)
           Error "Could not find card in hand"
-      | Some selected_card -> (
-          match use_card selected_card s with
-          | Error e ->
-              (* card was not consumed, so we don't remove it *) Error e
-          | Ok () ->
-              (* card was consumed, so we discard it and remove it from hand.*)
-              let current_discard = get_discard_pile s in
-              let new_discard = selected_card :: current_discard in
-              mutate_discard_pile s new_discard;
-              Ok (mutate_hand s new_hand))
+      | Some selected_card -> Ok (selected_card, new_hand)
+
+(** [play_card card new_hand state] plays the card associated with [input] from
+    the player's hand. Returns an Error if the card cannot be played / the input
+    is invalid. *)
+let play_card rng (card : Cards.t) (new_hand : Cards.t list) (s : t) =
+  match use_card rng card s with
+  | Error e -> (* card was not consumed, so we don't remove it *) Error e
+  | Ok () ->
+      (* card was consumed, so we discard it and remove it from hand.*)
+      let current_discard = get_discard_pile s in
+      let new_discard = card :: current_discard in
+      mutate_selected s None [];
+      mutate_discard_pile s new_discard;
+      Ok (mutate_hand s new_hand)
+
+(** obsolete function for previous implementation of play_card, which selected
+    and played the card in the same process.*)
+let select_and_play_card rng (input : int) (state : t) : (unit, string) result =
+  match select_card input state with
+  | Error e -> Error e
+  | Ok (selected_card, new_hand) -> play_card rng selected_card new_hand state
+
+(** Helper function that checks if a combat ending condition has been met. *)
+let check_finish state =
+  (not (Player.check_alive (get_player state)))
+  || find_enemy (get_enemies state) = None
 
 (** [end_turn rng state] ends the player's turn and executes the enemies' turn.
 *)
 let end_turn (rng : Random.State.t) (state : t) =
-  if (not (Player.check_alive state.player)) || find_enemy state.enemies = None
-  then state.status <- Finished
+  if check_finish state then state.status <- Finished
   else begin
     (* put the remaining hand into the discard pile *)
     get_hand state @ get_discard_pile state |> mutate_discard_pile state;
@@ -294,17 +336,20 @@ let end_turn (rng : Random.State.t) (state : t) =
           Enemies.scale_turn state.turn enemy;
           ignore (Enemies.choose_next_intent rng enemy)
         end)
-      state.enemies
+      state.enemies;
+    (* rechecks if the player has been killed *)
+    if check_finish state then state.status <- Finished
   end
 
 (**Helper function that checks if any end turn conditions have been met.
-   Specifically checks if a hand has no cards left, if there any valid enemies
-   remaining, or if the game is over.
+   Specifically checks if there any valid enemies remaining, if the player is
+   dead, or if the game is over.
 
    Does not check if the number of cards played has reached the maximum. *)
 let end_turn_condition state =
   (* ending turn automatically upon hand being empty is no longer supported *)
   find_enemy (get_enemies state) = None
+  || (not (Player.check_alive (get_player state)))
   || is_over state (* this condition is probably never met... *)
 
 (** [run_combat rng state input] advances the combat phase by modifying [state]
@@ -319,17 +364,38 @@ let run_combat (rng : Random.State.t) (state : t) (input_opt : int option) =
     | None ->
         (*probably an invalid input, we'll just ignore it and do nothing*)
         ()
-    | Some input -> (
-        if input = 0 then (* input 0 is our end turn button / action *)
-          end_turn rng state
-        else if
-          (*note: we do input - 1 because humans start counting at 1, not 0*)
-          state.cards_played >= max_cards_per_turn
-        then ()
-        else
-          match play_card (input - 1) state with
-          | Error _ -> () (* does nothing *)
-          | Ok () ->
-              state.cards_played <- state.cards_played + 1;
-              if end_turn_condition state then (* recheck end cond. *)
-                end_turn rng state)
+    | Some input ->
+        (if input = 0 then (* input 0 is our end turn button / action *)
+           end_turn rng state
+         else
+           match get_selected_card_opt state with
+           | Some card ->
+               if
+                 (* 1 is yes, 2 is no*)
+                 input = 1
+               then
+                 if state.cards_played >= max_cards_per_turn then
+                   (* do nothing *) ()
+                 else (* play the card *)
+                   match
+                     play_card rng card (get_selected_new_hand state) state
+                   with
+                   | Ok _ -> ()
+                   | Error e -> ()
+               else if input = 2 then (* deselect the current card *)
+                 mutate_selected state None []
+               else (* ignore invalid inputs *) ()
+           | None -> (
+               (* we need to select a card now *)
+               match select_card input state with
+               | Error e -> (* probably invalid input *) ()
+               | Ok (chosen_card, new_hand) ->
+                   mutate_selected state (Some chosen_card) new_hand));
+        (* recheck end turn conditions *)
+        if end_turn_condition state then end_turn rng state
+
+(* if (*note: we do input - 1 because humans start counting at 1, not 0*)
+   state.cards_played >= max_cards_per_turn then () else match play_card (input
+   - 1) state with | Error _ -> () (* does nothing *) | Ok () ->
+   state.cards_played <- state.cards_played + 1; if end_turn_condition state
+   then (* recheck end cond. *) end_turn rng state) *)

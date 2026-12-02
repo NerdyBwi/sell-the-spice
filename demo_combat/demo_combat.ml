@@ -58,6 +58,11 @@ let combat_print_demo c =
         get_block e )
   in
   let h, i_played, turn = (C.get_hand c, C.get_cards_played c, C.get_turn c) in
+  let selected_card_str =
+    match C.get_selected_card_opt c with
+    | None -> "None"
+    | Some card -> Cards.get_card_name card
+  in
   let lester =
     Printf.sprintf
       "Player: %s\n\
@@ -67,10 +72,12 @@ let combat_print_demo c =
        Intent: %s\n\n\
        Turn:%d | Cards Played: %d\n\n\
       \ Your current cards:\n\
-       %s"
+       %s\n\n\n\n\
+       Currently selected card: %s"
       p_name p_atk p_hp p_mhp p_b p_gd e_name e_atk e_hp e_mhp e_b e_gd
       (E.intent_to_string e) turn i_played
       (List.fold_right (fun c acc -> Cards.get_card_name c ^ "\n" ^ acc) h "")
+      selected_card_str
   in
   print_endline lester
 
