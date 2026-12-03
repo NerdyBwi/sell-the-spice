@@ -82,6 +82,8 @@ let mutate_discard_pile s d = s.discard_pile <- d
    [new_hand]*)
 let mutate_hand s d = s.hand <- d
 
+let _mutate_hand = mutate_hand
+
 (**[mutate_selected state card_opt new_hand] mutates the current combat state's
    selected field to be [card_opt, new_hand]*)
 let mutate_selected s c_opt nh = s.selected <- (c_opt, nh)
@@ -172,6 +174,10 @@ let draw_cards rng state amount =
 let draw_hand rng state amount =
   let redrawn_hand = draw_cards rng state amount in
   mutate_hand state redrawn_hand
+
+let _draw_card = draw_card
+let _draw_cards = draw_cards
+let _draw_hand = draw_hand
 
 (** [init_combat rng player enemies] initializes a combat encounter (state)
     between [player] and [enemies]. *)
@@ -387,15 +393,9 @@ let run_combat (rng : Random.State.t) (state : t) (input_opt : int option) =
                else (* ignore invalid inputs *) ()
            | None -> (
                (* we need to select a card now *)
-               match select_card input state with
+               match select_card (input - 1) state with
                | Error e -> (* probably invalid input *) ()
                | Ok (chosen_card, new_hand) ->
                    mutate_selected state (Some chosen_card) new_hand));
         (* recheck end turn conditions *)
         if end_turn_condition state then end_turn rng state
-
-(* if (*note: we do input - 1 because humans start counting at 1, not 0*)
-   state.cards_played >= max_cards_per_turn then () else match play_card (input
-   - 1) state with | Error _ -> () (* does nothing *) | Ok () ->
-   state.cards_played <- state.cards_played + 1; if end_turn_condition state
-   then (* recheck end cond. *) end_turn rng state) *)

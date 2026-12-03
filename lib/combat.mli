@@ -69,3 +69,19 @@ val play_card :
 val end_turn : Random.State.t -> t -> unit
 (** [end_turn rand_state state] ends the player's turn and executes the enemy's
     turn. *)
+
+(* ============================================================================
+   Testing functions (Do not use)
+   ============================================================================ *)
+
+val _draw_card : t -> (Cards.t, unit) result
+(** Testing function, do not use. *)
+
+val _draw_cards : Random.State.t -> t -> int -> Cards.t list
+(** Testing function, do not use. *)
+
+val _draw_hand : Random.State.t -> t -> int -> unit
+(** Testing function, do not use. *)
+
+val _mutate_hand : t -> Cards.t list -> unit
+(** Testing function, do not use. *)
