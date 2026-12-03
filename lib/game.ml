@@ -23,7 +23,8 @@ let goods_value player =
 let display_stats player =
   Display.print_player_stats player (goods_value player)
 
-(** [add_starting_cards player] adds ten starting cards to [player]'s deck. *)
+(** [add_starting_cards player rng] adds ten starting cards to [player]'s deck.
+*)
 let add_starting_cards player rng =
   let card = Cards.(generate_card Common rng) in
   for _ = 1 to 8 do
@@ -90,13 +91,10 @@ let loop_shop rng title player =
         match result with
         | Shop.Complete -> "Action completed."
         | Shop.Empty_slot -> "That slot is empty."
-        | Shop.Not_enough_gold ->
-            "You don't have enough gold."
-        | Shop.Not_enough_good ->
-            "You don't have that good to sell."
+        | Shop.Not_enough_gold -> "You don't have enough gold."
+        | Shop.Not_enough_good -> "You don't have that good to sell."
         | Shop.Not_sellable -> "Cards cannot be sold."
-        | Shop.Invalid_action ->
-            "Invalid choice. Try again."
+        | Shop.Invalid_action -> "Invalid choice. Try again."
       in
 
       (* Carry the feedback into the next shop screen. *)
@@ -120,45 +118,42 @@ let run_combat rng player =
 
     display_combat combat;
 
-    if not (Combat.is_over combat) then (
+    (* Check player health here as well as Combat.is_over. This lets the game
+       stop even if the combat module has not marked the state as Finished. *)
+    if
+      (not (Combat.is_over combat))
+      && Player.check_alive (Combat.get_player combat)
+    then (
       Display.print_message
-        "Choose a card number to play. (There is no end turn button yet, so \
-         press Enter when you have played 3 cards):";
-
+        "Choose a card number to play, or enter I to inspect a card:";
       let input = read_line () |> String.trim in
-      let card_index = int_of_string_opt input in
-
-      let cards_played_before = Combat.get_cards_played combat in
-      let turn_before = Combat.get_turn combat in
-
-      (* Invalid input is handled here so that the player receives feedback. *)
-      let message =
-        match card_index with
-        | Some number
-          when number >= 1 && number <= List.length (Combat.get_hand combat) ->
-            Combat.run_combat rng combat card_index;
-
-            let cards_played_after = Combat.get_cards_played combat in
-            let turn_after = Combat.get_turn combat in
-
-            if turn_after > turn_before then
-              "Turn ended. Enemy actions resolved."
-            else if cards_played_after > cards_played_before then
-              "Card played successfully."
-            else
-              "Invalid choice or card could not be played. Try again."
-        | _ ->
-            Combat.run_combat rng combat card_index;
-            "Invalid input. Please enter a valid card number."
-      in
-
-      combat_loop (Some message))
+      if String.lowercase_ascii input = "i" then (
+        let hand = Combat.get_hand combat in
+        Display.print_message "Enter the number of the card to inspect:";
+        let selected = read_line () |> String.trim in
+        match int_of_string_opt selected with
+        | Some number when number >= 1 && number <= List.length hand ->
+            Display.print_card_details (List.nth hand (number - 1));
+            Display.print_message "Press Enter to return to combat.";
+            ignore (read_line ());
+            combat_loop None
+        | _ -> combat_loop (Some "Invalid card number. No card was inspected."))
+      else
+        let card_index = int_of_string_opt input in
+        Combat.run_combat rng combat card_index;
+        combat_loop None)
   in
 
   combat_loop None;
-  Display.print_section "COMBAT OVER";
-
   let updated_player = Combat.get_player combat in
+
+  if not (Player.check_alive updated_player) then (
+    Display.print_message
+      "You were defeated. Press Enter to display the final combat information.";
+    ignore (read_line ());
+    display_combat combat);
+
+  Display.print_section "COMBAT OVER";
 
   if Player.check_alive updated_player then
     List.iter
