@@ -9,7 +9,7 @@ type encounter =
   | Fight
   | Shop
 
-let max_stages = 10
+let max_stages = 2
 
 (** [goods_value player] calculates the total value of the goods currently held
     by [player]. *)
@@ -23,8 +23,8 @@ let goods_value player =
 let display_stats player =
   Display.print_player_stats player (goods_value player)
 
-(** [add_starting_cards player rng] adds ten starting cards to [player]'s deck.
-*)
+(** [add_starting_cards player rng] adds eight starting cards to [player]'s
+    deck. *)
 let add_starting_cards player rng =
   let card = Cards.(generate_card Common rng) in
   for _ = 1 to 8 do
@@ -103,9 +103,9 @@ let loop_shop rng title player =
 
   shop_loop shop None
 
-(** [run_combat rng player] runs a combat encounter and returns the player after
-    combat ends. *)
-let run_combat rng player =
+(** [run_combat_encounter rng player] runs a combat encounter and returns the
+    player after combat ends. *)
+let run_combat_encounter rng player =
   Display.print_section "COMBAT";
   let enemies = Enemies.init_enemies rng 1 in
   let combat = Combat.init_combat rng player enemies in
@@ -185,7 +185,7 @@ let reward_player rng player =
 (** [first_fight state] executes the guaranteed first fight. *)
 let first_fight state =
   Display.print_section "FIRST FIGHT";
-  let updated_player = run_combat state.rng state.player in
+  let updated_player = run_combat_encounter state.rng state.player in
   { state with player = updated_player }
 
 (** [execute_stage state] executes the selected encounter. *)
@@ -193,7 +193,7 @@ let execute_stage state =
   Display.print_stage state.stage max_stages;
   match choose_encounter state.rng with
   | Fight ->
-      let updated_player = run_combat state.rng state.player in
+      let updated_player = run_combat_encounter state.rng state.player in
       { state with player = updated_player }
   | Shop ->
       let updated_player = loop_shop state.rng "SHOP" state.player in
