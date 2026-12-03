@@ -45,7 +45,7 @@ val print_shop_message : string -> unit
 (** [print_shop_message message] displays a shop transaction message. *)
 
 val print_combat_status :
-  Player.t -> Enemies.t list -> Cards.t list -> int -> int -> int -> unit
+  Player.t -> Enemies.t list -> Cards.t list -> int -> int -> unit
 (** [print_combat_status player enemies hand goods_value cards_played
      max_cards_per_turn] displays the current combat information. *)
 

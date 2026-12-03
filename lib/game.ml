@@ -42,8 +42,7 @@ let display_combat combat =
   let enemies = Combat.get_enemies combat in
   let hand = Combat.get_hand combat in
   Display.print_combat_status player enemies hand (goods_value player)
-    (Combat.get_cards_played combat)
-    Combat.max_cards_per_turn;
+    (Combat.get_energy combat);
   List.iter
     (fun enemy ->
       if not (Enemies.check_alive enemy) then Display.print_enemy_defeated enemy)

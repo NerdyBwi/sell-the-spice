@@ -32,14 +32,11 @@ val get_block : t -> int
 val get_turn : t -> int
 (** Retrieves the current turn number. *)
 
-val get_cards_played : t -> int
-(** Retrieves how many cards have been played on the current turn. *)
+val get_energy : t -> int
+(** Retrieves how much energy the player has remaining. *)
 
 val get_selected_card_opt : t -> Cards.t option
 (** Retrieves the selected card as an option. *)
-
-val max_cards_per_turn : int
-(** Retrieves how many cards can been played in any turn. *)
 
 val is_over : t -> bool
 (** [is_over state] checks if the combat encounter has ended. *)

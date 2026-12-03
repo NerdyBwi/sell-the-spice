@@ -10,7 +10,7 @@ type t = {
   mutable enemies : Enemies.t list;
   mutable status : status;
   mutable turn : int;
-  mutable cards_played : int;
+  mutable energy : int;
   (* i've never played slay the spire btw *)
   mutable draw_pile : Cards.t list;
   mutable discard_pile : Cards.t list;
@@ -20,9 +20,9 @@ type t = {
          current hand if the card is used. *)
 }
 
-(**Variable that can be changed internally to change the number of cards that
-   can be played per turn. *)
-let max_cards_per_turn = 3
+(**Variable that can be changed internally to change the number of energy points
+   the player receives per turn. *)
+let default_energy_per_turn = 3
 
 (**Variable that can be changed internally to change the number of cards drawn
    per turn. *)
@@ -53,9 +53,9 @@ let get_turn s = s.turn
 (** Retrieves the cards currently in the player's hand. *)
 let get_hand s = s.hand
 
-(** [get_cards_played state] retrieves how many cards have been played on the
-    current turn. *)
-let get_cards_played s = s.cards_played
+(** [get_energy state] retrieves how many cards have been played on the current
+    turn. *)
+let get_energy s = s.energy
 
 (**[get_draw_pile state] retrieves the draw pile *)
 let get_draw_pile s = s.draw_pile
@@ -87,6 +87,10 @@ let _mutate_hand = mutate_hand
 (**[mutate_selected state card_opt new_hand] mutates the current combat state's
    selected field to be [card_opt, new_hand]*)
 let mutate_selected s c_opt nh = s.selected <- (c_opt, nh)
+
+(**[mutate_energy state value] mutates the current combat state's energy to be
+   [value]*)
+let mutate_energy s v = s.energy <- v
 
 (** [is_over state] checks if the combat encounter has ended. *)
 let is_over s =
@@ -192,7 +196,7 @@ let init_combat rng (player : Player.t) (enemies : Enemies.t list) =
       enemies;
       status = Ongoing;
       turn = 1;
-      cards_played = 0;
+      energy = default_energy_per_turn;
       draw_pile = Array.to_list draw_pile;
       discard_pile = [];
       hand = [];
@@ -250,21 +254,32 @@ let use_card rng (c : Cards.t) (s : t) =
     | [] -> failwith "Unimplemented exception: no effects"
     | h :: t -> h
   in
-  match keyword with
-  | Attack -> (
-      match find_enemy s.enemies with
-      | None -> Error "No enemies available that can be targetted!"
-      | Some target ->
-          let damage = Player.get_atk (get_player s) * value in
-          Enemies.add_hp (-1 * damage) target)
-  | Defend -> Ok (s.block <- s.block + value)
-  | Heal -> Player.add_hp value (get_player s)
-  | Draw ->
-      let new_cards = draw_cards rng s value in
-      let current_hand = get_hand s in
-      let new_hand = new_cards @ current_hand in
-      Ok (mutate_hand s new_hand)
-  | Buff -> Error "Unimplmented card type: Buff"
+  let cost = get_card_energy c in
+  if cost > get_energy s then Error "Not enough energy to play card"
+  else
+    let outcome =
+      match keyword with
+      | Attack -> (
+          match find_enemy s.enemies with
+          | None -> Error "No enemies available that can be targetted!"
+          | Some target ->
+              let damage = Player.get_atk (get_player s) * value in
+              Enemies.add_hp (-1 * damage) target)
+      | Defend -> Ok (s.block <- s.block + value)
+      | Heal -> Player.add_hp value (get_player s)
+      | Draw ->
+          let new_cards = draw_cards rng s value in
+          let current_hand = get_hand s in
+          let new_hand = new_cards @ current_hand in
+          Ok (mutate_hand s new_hand)
+      | Buff -> Error "Unimplmented card type: Buff"
+    in
+    match outcome with
+    | Ok _ ->
+        (* card was used successfully *)
+        mutate_energy s (get_energy s - cost);
+        Ok ()
+    | Error e -> Error e
 
 (** [select_card input state] finds the card associated with [input] from the
     player's hand, returning the card and the hand with the card removed.
@@ -334,7 +349,7 @@ let end_turn (rng : Random.State.t) (state : t) =
     draw_hand rng state default_cards_drawn_per_turn;
     List.iter (fun enemy -> execute_enemy_turn enemy state) state.enemies;
     state.block <- 0;
-    state.cards_played <- 0;
+    state.energy <- default_energy_per_turn;
     state.turn <- state.turn + 1;
     List.iter
       (fun enemy ->
@@ -380,8 +395,7 @@ let run_combat (rng : Random.State.t) (state : t) (input_opt : int option) =
                  (* 1 is yes, 2 is no*)
                  input = 1
                then
-                 if state.cards_played >= max_cards_per_turn then
-                   (* do nothing *) ()
+                 if state.energy <= 0 then (* do nothing *) ()
                  else (* play the card *)
                    match
                      play_card rng card (get_selected_new_hand state) state
