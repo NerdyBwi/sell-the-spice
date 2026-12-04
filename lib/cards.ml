@@ -18,6 +18,8 @@ type t = {
 
 let common1 = { name = "Common1"; energy = 1; effects = [ (Attack, 3) ] }
 let common2 = { name = "Common2"; energy = 1; effects = [ (Attack, 4) ] }
+let common3 = { name = "Common3"; energy = 1; effects = [ (Attack, 4) ] }
+let common4 = { name = "Common4"; energy = 1; effects = [ (Attack, 4) ] }
 
 let uncommon1 =
   { name = "Uncommon1"; energy = 1; effects = [ (Attack, 2); (Defend, 5) ] }
@@ -27,11 +29,20 @@ let uncommon2 =
 
 let rare1 = { name = "Rare1"; energy = 1; effects = [ (Attack, 10) ] }
 
+let pot_of_greed =
+  { name = "pot of greed"; energy = 0; effects = [ (Draw, 20) ] }
+
 let rare2 =
   { name = "Rare2"; energy = 1; effects = [ (Defend, 4); (Heal, 10) ] }
 
-let common_pool = [| common1; common2 |]
-let uncommon_pool = [| uncommon1; uncommon2 |]
+let common_pool = [| common1; common2; common3; common4 |]
+
+let uncommon_pool =
+  [|
+    (* uncommon1; uncommon2; *)
+    pot_of_greed;
+  |]
+
 let rare_pool = [| rare1; rare2 |]
 
 let generate_from_pool seed pool =

@@ -82,8 +82,6 @@ let mutate_discard_pile s d = s.discard_pile <- d
    [new_hand]*)
 let mutate_hand s d = s.hand <- d
 
-let _mutate_hand = mutate_hand
-
 (**[mutate_selected state card_opt new_hand] mutates the current combat state's
    selected field to be [card_opt, new_hand]*)
 let mutate_selected s c_opt nh = s.selected <- (c_opt, nh)
@@ -179,10 +177,6 @@ let draw_hand rng state amount =
   let redrawn_hand = draw_cards rng state amount in
   mutate_hand state redrawn_hand
 
-let _draw_card = draw_card
-let _draw_cards = draw_cards
-let _draw_hand = draw_hand
-
 (** [init_combat rng player enemies] initializes a combat encounter (state)
     between [player] and [enemies]. *)
 let init_combat rng (player : Player.t) (enemies : Enemies.t list) =
@@ -244,7 +238,8 @@ let execute_enemy_turn enemy state =
   end
 
 (** [use_card card state] performs the effect of the [card] during the player's
-    turn. Returns an Error if the card cannot be played. *)
+    turn. Returns the newly drawn cards if the [card] played was of type [Draw].
+    Returns an Error if the card cannot be played. *)
 let use_card rng (c : Cards.t) (s : t) =
   let open Cards in
   let effects = get_card_effect c in
@@ -262,23 +257,28 @@ let use_card rng (c : Cards.t) (s : t) =
       | Attack -> (
           match find_enemy s.enemies with
           | None -> Error "No enemies available that can be targetted!"
-          | Some target ->
+          | Some target -> (
               let damage = Player.get_atk (get_player s) * value in
-              Enemies.add_hp (-1 * damage) target)
-      | Defend -> Ok (s.block <- s.block + value)
-      | Heal -> Player.add_hp value (get_player s)
+              match Enemies.add_hp (-1 * damage) target with
+              | Ok () -> Ok None
+              | Error e -> Error e))
+      | Defend ->
+          s.block <- s.block + value;
+          Ok None
+      | Heal -> (
+          match Player.add_hp value (get_player s) with
+          | Ok () -> Ok None
+          | Error e -> Error e)
       | Draw ->
           let new_cards = draw_cards rng s value in
-          let current_hand = get_hand s in
-          let new_hand = new_cards @ current_hand in
-          Ok (mutate_hand s new_hand)
+          Ok (Some new_cards)
       | Buff -> Error "Unimplmented card type: Buff"
     in
     match outcome with
-    | Ok _ ->
+    | Ok thing ->
         (* card was used successfully *)
         mutate_energy s (get_energy s - cost);
-        Ok ()
+        Ok thing
     | Error e -> Error e
 
 (** [select_card input state] finds the card associated with [input] from the
@@ -318,13 +318,21 @@ let select_card (i : int) (s : t) =
 let play_card rng (card : Cards.t) (new_hand : Cards.t list) (s : t) =
   match use_card rng card s with
   | Error e -> (* card was not consumed, so we don't remove it *) Error e
-  | Ok () ->
+  | Ok new_cards_opt -> (
       (* card was consumed, so we discard it and remove it from hand.*)
+      mutate_selected s None [];
       let current_discard = get_discard_pile s in
       let new_discard = card :: current_discard in
-      mutate_selected s None [];
       mutate_discard_pile s new_discard;
-      Ok (mutate_hand s new_hand)
+      match new_cards_opt with
+      | None ->
+          (* the condition of the deck wasn't changed, so we can change it
+             here: *)
+          Ok (mutate_hand s new_hand)
+      | Some new_cards ->
+          (* we have new cards to add to our hand: *)
+          let new_hand' = new_cards @ new_hand in
+          Ok (mutate_hand s new_hand'))
 
 (** obsolete function for previous implementation of play_card, which selected
     and played the card in the same process.*)
@@ -413,3 +421,15 @@ let run_combat (rng : Random.State.t) (state : t) (input_opt : int option) =
                    mutate_selected state (Some chosen_card) new_hand));
         (* recheck end turn conditions *)
         if end_turn_condition state then end_turn rng state
+
+(* ============================================================================
+   Testing Shell functions
+   ============================================================================ *)
+let _mutate_hand = mutate_hand
+let _draw_card = draw_card
+let _draw_cards = draw_cards
+let _draw_hand = draw_hand
+let _end_turn = end_turn
+let _play_card = play_card
+let _select_card = select_card
+let _select_and_play_card = select_and_play_card

@@ -42,34 +42,30 @@ val is_over : t -> bool
 (** [is_over state] checks if the combat encounter has ended. *)
 
 (* ============================================================================
-   Turn functions
+   Testing functions (Do not use)
    ============================================================================ *)
 
-val select_and_play_card : Random.State.t -> int -> t -> (unit, string) result
-(** [select_and_play_card input state] plays the card associated with [input]
+val _select_and_play_card : Random.State.t -> int -> t -> (unit, string) result
+(** [_select_and_play_card input state] plays the card associated with [input]
     index from the player's hand. Returns an Error if the card cannot be played
     or if the input is invalid. *)
 
-val select_card : int -> t -> (Cards.t * Cards.t list, string) result
-(** [select_card input state] finds the card associated with input from the
+val _select_card : int -> t -> (Cards.t * Cards.t list, string) result
+(** [_select_card input state] finds the card associated with input from the
     player's hand, returning the card and the hand with the card removed.
 
     Returns an [Error] if the card cannot be selected / the input is invalid.*)
 
-val play_card :
+val _play_card :
   Random.State.t -> Cards.t -> Cards.t list -> t -> (unit, string) result
-(** [play_card card new_hand state] plays the card associated with input from
+(** [_play_card card new_hand state] plays the card associated with input from
     the player's hand.
 
     Returns an [Error] if the card cannot be played / the input is invalid. *)
 
-val end_turn : Random.State.t -> t -> unit
-(** [end_turn rand_state state] ends the player's turn and executes the enemy's
+val _end_turn : Random.State.t -> t -> unit
+(** [_end_turn rand_state state] ends the player's turn and executes the enemy's
     turn. *)
-
-(* ============================================================================
-   Testing functions (Do not use)
-   ============================================================================ *)
 
 val _draw_card : t -> (Cards.t, unit) result
 (** Testing function, do not use. *)

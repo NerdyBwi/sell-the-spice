@@ -12,7 +12,7 @@ type encounter =
 let max_stages = 10
 
 (** number of cards the player starts with. must be >=1. *)
-let initial_starting_cards_count = 7
+let initial_starting_cards_count = 3
 
 (** [goods_value player] calculates the total value of the goods currently held
     by [player]. *)
@@ -28,9 +28,9 @@ let display_stats player =
 
 (** [add_starting_cards player] adds ten starting cards to [player]'s deck. *)
 let add_starting_cards player rng =
-  let card = Cards.(generate_card Common rng) in
+  let make_card () = Cards.(generate_card Common rng) in
   for _ = 1 to initial_starting_cards_count do
-    match Player.add_card card player with
+    match Player.add_card (make_card ()) player with
     | Ok () -> ()
     | Error message -> failwith message
   done
@@ -192,7 +192,9 @@ let rec game_loop state =
 let start_game seed name =
   let rng = Random.State.make [| seed |] in
   Display.print_banner ();
-  let player = Player.init_player name 100 5 100 10 10 in
+  let player =
+    Player.init_player name 100 5 100 (max 10 initial_starting_cards_count) 10
+  in
   add_starting_cards player rng;
   display_stats player;
   let player_after_shop = loop_shop rng "STARTING SHOP" player in

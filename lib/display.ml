@@ -60,74 +60,113 @@ let print_card index card =
 
 let construct_hand_string cards =
   (*==========================EXAMPLE===========================================
-|1) Attack val* |2) Debuff val  |3) Defend val  |4) Heal val    |5) Draw val    |
-|--- Cost val --|--- Cost val --|--- Cost val --|--- Cost val --|--- Cost val --|
-|Name Here      |Name Here      |Name Here      |Name Here      |Name Here      |
-|Name Line 2    |Name Line 2    |Name Line 2    |Name Line 2    |Name Line 2    |
+|1 ) Attack val* |2 ) Debuff val  |3 ) Defend val  |4 ) Heal val    |5 ) Draw val    |
+|--- Cost val ---|--- Cost val ---|--- Cost val ---|--- Cost val ---|--- Cost val ---|
+|Name Here       |Name Here       |Name Here       |Name Here       |Name Here       |
+|Name Line 2     |Name Line 2     |Name Line 2     |Name Line 2     |Name Line 2     |
   ============================================================================
-  asterisk is for multi effect cards *)
+  asterisk is for multi effect cards
+  *)
+  let l_string l s =
+    (* takes a string and increases or decreases its length to l by padding it
+       with ' ' chars or taking a substring. *)
+    let len = String.length s in
+    if len > l then String.sub s 0 l
+    else if len < l then
+      let padding = String.make (l - len) ' ' in
+      s ^ padding
+    else s (* len = l *)
+  in
   let three_digit_str i =
     (* creates a 3 character long string out of any int, with spaces padded in
-       the back *)
-    if i > 99 then string_of_int (min i 999)
-    else if i > 9 then string_of_int i ^ " "
-    else if i >= 0 then string_of_int i ^ "  "
-    else if i > -10 then string_of_int i ^ " "
-    else string_of_int (max i (-99))
+       the back. caps at 999 or -99 *)
+    if i > 0 then min i 999 |> string_of_int |> l_string 3
+    else max i (-99) |> string_of_int |> l_string 3
   in
-
-  let length_string i s =
-    (* forces a string to be of length i *)
-    if String.length s <= i then
-      let padding = String.make (i - String.length s) ' ' in
-      s ^ padding
-    else String.sub s 0 i
+  let rec entry_range i1 i2 l =
+    (* returns the entries from i1 to i2 from l. if i1 > List.length l, then it
+       will return []. otherwise, it will [take] the things or something. fr. *)
+    match l with
+    | [] -> []
+    | h :: t ->
+        if i1 > 1 then entry_range (i1 - 1) (i2 - 1) t else List.take i2 l
   in
-
-  let rec construct_loop e_acc c_acc n_acc1 n_acc2 counter lst =
-    match lst with
-    | [] -> Printf.sprintf "%s\n%s\n%s\n%s" e_acc c_acc n_acc1 n_acc2
-    | card :: rest ->
-        let effects = Cards.get_card_effect card in
-        let e_acc' =
-          e_acc
-          ^
-          match effects with
-          | (eff, value) :: [] ->
-              (* one effect *)
-              string_of_int counter ^ ") " ^ string_of_keyword eff ^ " "
-              ^ three_digit_str value ^ "  |"
-          | (eff1, value1) :: rest ->
-              (* multiple effects *)
-              string_of_int counter ^ ") " ^ string_of_keyword eff1 ^ " "
-              ^ three_digit_str value1 ^ "* |"
-          | [] -> failwith "Card has no effect"
-        in
-        let c_acc' =
-          c_acc
-          ^ Printf.sprintf "--- Cost %s --|"
-              (card |> Cards.get_card_energy |> three_digit_str)
-        in
-        let card_name_str = String.trim (Cards.get_card_name card) in
-        let name_len = String.length card_name_str in
-        if name_len > 15 then
-          let name_line1 = String.sub card_name_str 0 15 in
-          let name_line2 =
-            String.sub card_name_str 16 (min (name_len - 15) 15)
-            |> length_string 15
+  let keyword_length_str k =
+    let s = string_of_keyword k in
+    let longest_keyword = String.length "Attack" in
+    l_string longest_keyword s
+  in
+  (* variable that controls how many cards can be displayed in a row *)
+  let cards_per_row = 7 in
+  let rec construct_loop e_acc c_acc n_acc1 n_acc2 counter init_c lst =
+    if counter - init_c >= cards_per_row then
+      Printf.sprintf "%s\n%s\n%s\n%s" e_acc c_acc n_acc1 n_acc2
+    else
+      match lst with
+      | [] -> Printf.sprintf "%s\n%s\n%s\n%s" e_acc c_acc n_acc1 n_acc2
+      | card :: rest ->
+          let effects = Cards.get_card_effect card in
+          let e_acc' =
+            e_acc
+            ^
+            match effects with
+            | (eff, value) :: [] ->
+                (* one effect *)
+                l_string 2 (string_of_int counter)
+                ^ ") " ^ keyword_length_str eff ^ " " ^ three_digit_str value
+                ^ "  |"
+            | (eff1, value1) :: rest ->
+                (* multiple effects *)
+                l_string 2 (string_of_int counter)
+                ^ ") " ^ keyword_length_str eff1 ^ " " ^ three_digit_str value1
+                ^ "* |"
+            | [] -> failwith "Card has no effect"
           in
-          let n_acc1' = n_acc1 ^ name_line1 ^ "|" in
-          let n_acc2' = n_acc2 ^ name_line2 ^ "|" in
-          construct_loop e_acc' c_acc' n_acc1' n_acc2' (counter + 1) rest
-        else (* name can fit on the first line *)
-          let name_line1 =
-            String.sub card_name_str 0 name_len |> length_string 15
+          let c_acc' =
+            c_acc
+            ^ Printf.sprintf "--- Cost %s ---|"
+                (card |> Cards.get_card_energy |> three_digit_str)
           in
-          let n_acc1' = n_acc1 ^ name_line1 ^ "|" in
-          let n_acc2' = n_acc2 ^ "               |" in
-          construct_loop e_acc' c_acc' n_acc1' n_acc2' (counter + 1) rest
+          let card_name_str = String.trim (Cards.get_card_name card) in
+          let name_len = String.length card_name_str in
+          if name_len > 16 then
+            let name_line1 = String.sub card_name_str 0 16 in
+            let name_line2 =
+              String.sub card_name_str 17 (min (name_len - 16) 16)
+              |> l_string 16
+            in
+            let n_acc1' = n_acc1 ^ name_line1 ^ "|" in
+            let n_acc2' = n_acc2 ^ name_line2 ^ "|" in
+            construct_loop e_acc' c_acc' n_acc1' n_acc2' (counter + 1) init_c
+              rest
+          else (* name can fit on the first line *)
+            let name_line1 =
+              String.sub card_name_str 0 name_len |> l_string 16
+            in
+            let n_acc1' = n_acc1 ^ name_line1 ^ "|" in
+            let n_acc2' = n_acc2 ^ "                |" in
+            construct_loop e_acc' c_acc' n_acc1' n_acc2' (counter + 1) init_c
+              rest
   in
-  construct_loop "|" "|" "|" "|" 1 cards
+  let rec row_helper i counter acc =
+    let input_cards = entry_range counter (counter + cards_per_row) cards in
+    if i <= 1 then
+      acc ^ "\n" ^ construct_loop "|" "|" "|" "|" counter counter input_cards
+    else
+      (* pull out the first [row] cards for processing i guess *)
+      acc ^ "\n" ^ construct_loop "|" "|" "|" "|" counter counter input_cards
+      |> row_helper (i - 1) (counter + cards_per_row)
+  in
+  let initial =
+    let temp = List.length cards in
+    if temp mod cards_per_row > 0 then (temp / cards_per_row) + 1
+    else temp / cards_per_row
+  in
+  (* debugging prints lol *)
+  (* initial |> string_of_int |> ( ^ ) "initial is: " |> print_endline; cards |>
+     List.length |> string_of_int |> ( ^ ) "cards length is: " |>
+     print_endline; *)
+  row_helper initial 1 ""
 
 (** [print_hand hand] displays the cards currently available to the player. *)
 let print_hand hand =
