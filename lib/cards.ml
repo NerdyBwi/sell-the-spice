@@ -46,6 +46,7 @@ let generate_card rarity seed =
   | Uncommon -> generate_from_pool seed uncommon_pool
   | Rare -> generate_from_pool seed rare_pool
 
+let make_card name energy effects = { name; energy; effects }
 let get_card_name card = card.name
 let get_card_effect card = card.effects
 let get_card_energy card = card.energy

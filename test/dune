@@ -4,5 +4,6 @@
   test_goods
   test_player
   test_enemies
-  test_combat)
+  test_combat
+  test_cards)
  (libraries SpiceLib ounit2))
