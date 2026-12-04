@@ -30,7 +30,7 @@ let print_enemy enemy =
   Printf.printf "Block: %d\n" (Enemies.get_block enemy);
   Printf.printf "Intent: %s\n" (Enemies.intent_to_string enemy)
 
-(** [print_enemy_defeated enemy] displays a message when the enemy is defeated.
+(** [print_enemy_defeated enemy] displays a message when an enemy is defeated.
 *)
 let print_enemy_defeated enemy =
   Printf.printf "\n%s has been defeated! (0 HP)\n" (Enemies.get_name enemy)
@@ -175,15 +175,15 @@ let print_hand hand =
   | [] -> print_endline "No cards in hand."
   | cards -> print_endline (construct_hand_string cards)
 
-(** [print_card_details card] displays the full details of a selected card. *)
+(** [print_card_details card] displays the name and numerical attributes of a
+    selected card. *)
 let print_card_details card =
-  print_section "CARD DETAILS";
+  print_section "CARD INFO";
   Printf.printf "Name: %s\n" (Cards.get_card_name card);
-  Printf.printf "Energy cost: %d\n" (Cards.get_card_energy card);
-  print_endline "Effects:";
+  print_endline "Attributes:";
   List.iter
     (fun (keyword, amount) ->
-      Printf.printf "- %s %d\n" (string_of_keyword keyword) amount)
+      Printf.printf "- %s: %d\n" (string_of_keyword keyword) amount)
     (Cards.get_card_effect card)
 
 (** [print_shop player items] displays the available shop items. Each item
