@@ -110,41 +110,77 @@ let run_combat_encounter rng player =
   let enemies = Enemies.init_enemies rng 1 in
   let combat = Combat.init_combat rng player enemies in
 
-  let rec combat_loop last_message =
-    (* Display feedback from the previous action before the new status. *)
-    (match last_message with
-    | Some message -> Display.print_message message
-    | None -> ());
-
-    display_combat combat;
-
-    (* Check player health here as well as Combat.is_over. This lets the game
-       stop even if the combat module has not marked the state as Finished. *)
+  let rec combat_loop selected_index =
     if
       (not (Combat.is_over combat))
       && Player.check_alive (Combat.get_player combat)
     then (
-      Display.print_message
-        "Choose a card number to play, or enter I to inspect a card:";
-      let input = read_line () |> String.trim in
-      if String.lowercase_ascii input = "i" then (
-        let hand = Combat.get_hand combat in
-        Display.print_message "Enter the number of the card to inspect:";
-        let selected = read_line () |> String.trim in
-        match int_of_string_opt selected with
-        | Some number when number >= 1 && number <= List.length hand ->
-            Display.print_card_details (List.nth hand (number - 1));
-            Display.print_message "Press Enter to return to combat.";
-            ignore (read_line ());
-            combat_loop None
-        | _ -> combat_loop (Some "Invalid card number. No card was inspected."))
+      display_combat combat;
+
+      let hand = Combat.get_hand combat in
+      let hand_size = List.length hand in
+
+      if hand_size = 0 then (
+        (* No cards remain, so let Combat handle the end of the turn. *)
+        Combat.run_combat rng combat None;
+        combat_loop 0)
       else
-        let card_index = int_of_string_opt input in
-        Combat.run_combat rng combat card_index;
-        combat_loop None)
+        (* Keep the selected index within the current hand. *)
+        let selected_index =
+          if selected_index >= hand_size then 0 else max 0 selected_index
+        in
+
+        let selected_card = List.nth hand selected_index in
+
+        Display.print_message
+          ("Currently selected card: " ^ Cards.get_card_name selected_card);
+        Display.print_message
+          "Enter a card number to select it, or press Enter to keep the \
+           current selection:";
+
+        let selection = read_line () |> String.trim in
+
+        let selected_index =
+          match selection with
+          | "" -> selected_index
+          | _ -> (
+              match int_of_string_opt selection with
+              | Some number when number >= 1 && number <= hand_size ->
+                  number - 1
+              | _ ->
+                  Display.print_message "Invalid card number.";
+                  selected_index)
+        in
+
+        let selected_card = List.nth hand selected_index in
+
+        Display.print_message
+          ("Currently selected card: " ^ Cards.get_card_name selected_card);
+        Display.print_message "Press 1 to play, 2 to cancel, or 3 to inspect:";
+
+        let action = read_line () |> String.trim in
+
+        match action with
+        | "1" ->
+            Combat.run_combat rng combat (Some (selected_index + 1));
+            let new_hand_size = List.length (Combat.get_hand combat) in
+            let next_index =
+              if new_hand_size = 0 then 0
+              else min selected_index (new_hand_size - 1)
+            in
+            combat_loop next_index
+        | "2" -> combat_loop selected_index
+        | "3" ->
+            Display.print_card_details selected_card;
+            Display.print_message "Press Enter to return to card selection.";
+            ignore (read_line ());
+            combat_loop selected_index
+        | _ ->
+            Display.print_message "Invalid action.";
+            combat_loop selected_index)
   in
 
-  combat_loop None;
+  combat_loop 0;
   let updated_player = Combat.get_player combat in
 
   if not (Player.check_alive updated_player) then (
