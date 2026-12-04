@@ -58,12 +58,83 @@ let print_card index card =
     (string_of_keyword keyword)
     amount
 
+let construct_hand_string cards =
+  (*==========================EXAMPLE===========================================
+|1) Attack val* |2) Debuff val  |3) Defend val  |4) Heal val    |5) Draw val    |
+|--- Cost val --|--- Cost val --|--- Cost val --|--- Cost val --|--- Cost val --|
+|Name Here      |Name Here      |Name Here      |Name Here      |Name Here      |
+|Name Line 2    |Name Line 2    |Name Line 2    |Name Line 2    |Name Line 2    |
+  ============================================================================
+  asterisk is for multi effect cards *)
+  let three_digit_str i =
+    (* creates a 3 character long string out of any int, with spaces padded in
+       the back *)
+    if i > 99 then string_of_int (min i 999)
+    else if i > 9 then string_of_int i ^ " "
+    else if i >= 0 then string_of_int i ^ "  "
+    else if i > -10 then string_of_int i ^ " "
+    else string_of_int (max i (-99))
+  in
+
+  let length_string i s =
+    (* forces a string to be of length i *)
+    if String.length s <= i then
+      let padding = String.make (i - String.length s) ' ' in
+      s ^ padding
+    else String.sub s 0 i
+  in
+
+  let rec construct_loop e_acc c_acc n_acc1 n_acc2 counter lst =
+    match lst with
+    | [] -> Printf.sprintf "%s\n%s\n%s\n%s" e_acc c_acc n_acc1 n_acc2
+    | card :: rest ->
+        let effects = Cards.get_card_effect card in
+        let e_acc' =
+          e_acc
+          ^
+          match effects with
+          | (eff, value) :: [] ->
+              (* one effect *)
+              string_of_int counter ^ ") " ^ string_of_keyword eff ^ " "
+              ^ three_digit_str value ^ "  |"
+          | (eff1, value1) :: rest ->
+              (* multiple effects *)
+              string_of_int counter ^ ") " ^ string_of_keyword eff1 ^ " "
+              ^ three_digit_str value1 ^ "* |"
+          | [] -> failwith "Card has no effect"
+        in
+        let c_acc' =
+          c_acc
+          ^ Printf.sprintf "--- Cost %s --|"
+              (card |> Cards.get_card_energy |> three_digit_str)
+        in
+        let card_name_str = String.trim (Cards.get_card_name card) in
+        let name_len = String.length card_name_str in
+        if name_len > 15 then
+          let name_line1 = String.sub card_name_str 0 15 in
+          let name_line2 =
+            String.sub card_name_str 16 (min (name_len - 15) 15)
+            |> length_string 15
+          in
+          let n_acc1' = n_acc1 ^ name_line1 ^ "|" in
+          let n_acc2' = n_acc2 ^ name_line2 ^ "|" in
+          construct_loop e_acc' c_acc' n_acc1' n_acc2' (counter + 1) rest
+        else (* name can fit on the first line *)
+          let name_line1 =
+            String.sub card_name_str 0 name_len |> length_string 15
+          in
+          let n_acc1' = n_acc1 ^ name_line1 ^ "|" in
+          let n_acc2' = n_acc2 ^ "               |" in
+          construct_loop e_acc' c_acc' n_acc1' n_acc2' (counter + 1) rest
+  in
+  construct_loop "|" "|" "|" "|" 1 cards
+
 (** [print_hand hand] displays the cards currently available to the player. *)
 let print_hand hand =
   print_endline "\nYour current cards:";
   match hand with
   | [] -> print_endline "No cards in hand."
-  | cards -> List.iteri (fun i card -> print_card (i + 1) card) cards
+  | cards -> print_endline (construct_hand_string cards)
 
 (** [print_card_details card] displays the full details of a selected card. *)
 let print_card_details card =
@@ -165,12 +236,11 @@ let print_shop_message message = Printf.printf "\n%s\n" message
 
 (** [print_combat_status player enemies hand goods_value cards_played
      max_cards_per_turn] displays the current combat information. *)
-let print_combat_status player enemies hand goods_value cards_played
-    max_cards_per_turn =
+let print_combat_status player enemies hand goods_value cards_played =
   print_section "COMBAT STATUS";
   print_player_stats player goods_value;
   List.iter print_enemy enemies;
-  Printf.printf "\nCards played: %d/%d\n" cards_played max_cards_per_turn;
+  Printf.printf "\nCards played: %d\n" cards_played;
   print_hand hand
 
 (** [print_reward amount] displays a gold reward. *)

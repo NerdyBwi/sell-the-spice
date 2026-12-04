@@ -11,6 +11,9 @@ type encounter =
 
 let max_stages = 10
 
+(** number of cards the player starts with. must be >=1. *)
+let initial_starting_cards_count = 7
+
 (** [goods_value player] calculates the total value of the goods currently held
     by [player]. *)
 let goods_value player =
@@ -26,7 +29,7 @@ let display_stats player =
 (** [add_starting_cards player] adds ten starting cards to [player]'s deck. *)
 let add_starting_cards player rng =
   let card = Cards.(generate_card Common rng) in
-  for _ = 1 to 8 do
+  for _ = 1 to initial_starting_cards_count do
     match Player.add_card card player with
     | Ok () -> ()
     | Error message -> failwith message
@@ -39,8 +42,7 @@ let display_combat combat =
   let enemies = Combat.get_enemies combat in
   let hand = Combat.get_hand combat in
   Display.print_combat_status player enemies hand (goods_value player)
-    (Combat.get_cards_played combat)
-    Combat.max_cards_per_turn;
+    (Combat.get_energy combat);
   List.iter
     (fun enemy ->
       if not (Enemies.check_alive enemy) then Display.print_enemy_defeated enemy)

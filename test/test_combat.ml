@@ -45,7 +45,7 @@ let test_get_hand _ =
 let test_combat_ends_when_enemy_dies _ =
   let enemy = make_enemy () in
   let combat = Combat.init_combat (make_rng ()) (make_player ()) [ enemy ] in
-  ignore (Enemies.add_hp (-100) enemy);
+  ignore (Enemies.add_hp (-1000) enemy);
   Combat.run_combat (make_rng ()) combat None;
   assert_bool "Combat should be over when the enemy is defeated"
     (Combat.is_over combat)
@@ -72,7 +72,7 @@ let test_play_card _ =
   let card = Cards.generate_card Cards.Common rng in
   let () = Result.get_ok (Player.add_card card player) in
   let combat = Combat.init_combat rng player [ make_enemy () ] in
-  let result = Combat.play_card 1 combat in
+  let result = Combat.select_and_play_card rng 1 combat in
   match result with
   | Ok () ->
       assert_bool "Combat should remain active" (not (Combat.is_over combat))
