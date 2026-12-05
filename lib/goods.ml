@@ -1,18 +1,29 @@
+type rarity =
+  | Common
+  | Uncommon
+  | Rare
+
 (* AF: [{ name; description; price; value }] is the kind of good called [name],
-   costing [price] gold to buy and adding [value] to the final score.
-   RI: [name] is non-empty, [price > 0], [value >= 0]. No two goods in [all]
-   share a [name]. *)
+   costing [price] gold to buy and adding [value] to the final score. RI: [name]
+   is non-empty, [price > 0], [value >= 0]. No two goods in [all] share a
+   [name]. *)
 type t = {
   name : string;
   description : string;
   price : int;
   value : int;
+  atk_bonus : int;
+  hp_bonus : int;
+  rarity : rarity;
 }
 
 let name g = g.name
 let description g = g.description
 let price g = g.price
 let value g = g.value
+let atk_bonus g = g.atk_bonus
+let hp_bonus g = g.hp_bonus
+let rarity g = g.rarity
 
 (* ---------- Catalog, cheapest first ---------- *)
 
@@ -22,6 +33,9 @@ let salt =
     description = "Cheap and everywhere, but it adds up.";
     price = 2;
     value = 3;
+    atk_bonus = 0;
+    hp_bonus = 0;
+    rarity = Common;
   }
 
 let pepper =
@@ -30,6 +44,9 @@ let pepper =
     description = "A sailor's staple. Sells steadily.";
     price = 5;
     value = 6;
+    atk_bonus = 0;
+    hp_bonus = 0;
+    rarity = Common;
   }
 
 let turmeric =
@@ -38,6 +55,9 @@ let turmeric =
     description = "Golden powder that stains everything.";
     price = 6;
     value = 8;
+    atk_bonus = 0;
+    hp_bonus = 0;
+    rarity = Common;
   }
 
 let cinnamon =
@@ -46,6 +66,9 @@ let cinnamon =
     description = "Curled bark with a sweet, warm smell.";
     price = 8;
     value = 10;
+    atk_bonus = 0;
+    hp_bonus = 0;
+    rarity = Common;
   }
 
 let clove =
@@ -54,6 +77,9 @@ let clove =
     description = "Tiny dried buds with a sharp bite.";
     price = 10;
     value = 13;
+    atk_bonus = 0;
+    hp_bonus = 0;
+    rarity = Common;
   }
 
 let nutmeg =
@@ -62,6 +88,9 @@ let nutmeg =
     description = "Once worth more than its weight in gold.";
     price = 12;
     value = 15;
+    atk_bonus = 0;
+    hp_bonus = 0;
+    rarity = Common;
   }
 
 let cardamom =
@@ -70,6 +99,9 @@ let cardamom =
     description = "Green pods prized by every merchant.";
     price = 15;
     value = 20;
+    atk_bonus = 0;
+    hp_bonus = 0;
+    rarity = Common;
   }
 
 let star_anise =
@@ -78,6 +110,9 @@ let star_anise =
     description = "Pretty to look at. Buyers are fickle.";
     price = 18;
     value = 22;
+    atk_bonus = 0;
+    hp_bonus = 0;
+    rarity = Common;
   }
 
 let vanilla =
@@ -86,6 +121,9 @@ let vanilla =
     description = "Slow to grow and hard to come by.";
     price = 22;
     value = 30;
+    atk_bonus = 0;
+    hp_bonus = 0;
+    rarity = Common;
   }
 
 let saffron =
@@ -94,6 +132,9 @@ let saffron =
     description = "Red threads picked by hand. Worth a fortune.";
     price = 30;
     value = 42;
+    atk_bonus = 0;
+    hp_bonus = 0;
+    rarity = Common;
   }
 
 let all =
@@ -124,5 +165,11 @@ let random_selection rng n =
 
 let inventory_value inv =
   Array.fold_left (fun total (g, count) -> total + (g.value * count)) 0 inv
+
+let inventory_bonuses inv =
+  Array.fold_left
+    (fun (atk, hp) (g, count) ->
+      (atk + (g.atk_bonus * count), hp + (g.hp_bonus * count)))
+    (0, 0) inv
 
 let to_string g = Printf.sprintf "%s (%d gold): %s" g.name g.price g.description
