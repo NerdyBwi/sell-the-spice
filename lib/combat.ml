@@ -310,7 +310,7 @@ let select_card (i : int) (s : t) =
       | None ->
           (* this branch should never occur in theory *)
           Error "Could not find card in hand"
-      | Some selected_card -> Ok (selected_card, new_hand)
+      | Some selected_card -> Ok (selected_card, List.rev new_hand)
 
 (** [play_card card new_hand state] plays the card associated with [input] from
     the player's hand. Returns an Error if the card cannot be played / the input
