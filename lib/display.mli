@@ -42,9 +42,10 @@ val print_shop_menu : string -> int -> unit
 val print_buy_menu : (string * int) list -> unit
 (** [print_buy_menu items] displays available items and their buying prices. *)
 
-val print_sell_menu : (string * int) list -> unit
-(** [print_sell_menu items] displays available goods and their selling prices.
-*)
+val print_sell_menu : (string * int) list -> int -> int -> Player.t -> unit
+(** [print_sell_menu items current_page total_pages player] displays the goods
+    available for selling, their selling prices, the player's current gold, and
+    the current page number. *)
 
 val print_shop_message : string -> unit
 (** [print_shop_message message] displays a shop transaction message. *)
