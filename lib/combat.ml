@@ -169,7 +169,7 @@ let draw_cards rng state amount =
                ours. *)
             thing)
   in
-  redrawn_hand
+  List.rev redrawn_hand
 
 (**[draw_hand rng state amount] is a wrapper function that mutates the hand
    after drawing cards. *)
@@ -331,7 +331,7 @@ let play_card rng (card : Cards.t) (new_hand : Cards.t list) (s : t) =
           Ok (mutate_hand s new_hand)
       | Some new_cards ->
           (* we have new cards to add to our hand: *)
-          let new_hand' = new_cards @ new_hand in
+          let new_hand' = new_hand @ new_cards in
           Ok (mutate_hand s new_hand'))
 
 (** obsolete function for previous implementation of play_card, which selected
@@ -394,13 +394,9 @@ let run_combat (rng : Random.State.t) (state : t) (input_opt : int option) =
         | Some card ->
             (* A card is awaiting confirmation. Only 1 and 2 are valid. *)
             if input = 1 then
-              if state.energy <= 0 then ()
-              else
-                match
-                  play_card rng card (get_selected_new_hand state) state
-                with
-                | Ok _ -> ()
-                | Error _ -> ()
+              match play_card rng card (get_selected_new_hand state) state with
+              | Ok _ -> ()
+              | Error _ -> ()
             else if input = 2 then mutate_selected state None []
             else
               (* Ignore invalid inputs and preserve the selection. *)
