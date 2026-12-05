@@ -30,7 +30,7 @@ let print_enemy enemy =
   Printf.printf "Block: %d\n" (Enemies.get_block enemy);
   Printf.printf "Intent: %s\n" (Enemies.intent_to_string enemy)
 
-(** [print_enemy_defeated enemy] displays a message when the enemy is defeated.
+(** [print_enemy_defeated enemy] displays a message when an enemy is defeated.
 *)
 let print_enemy_defeated enemy =
   Printf.printf "\n%s has been defeated! (0 HP)\n" (Enemies.get_name enemy)
@@ -58,22 +58,132 @@ let print_card index card =
     (string_of_keyword keyword)
     amount
 
+let construct_hand_string cards =
+  (*==========================EXAMPLE===========================================
+|1 ) Attack val* |2 ) Debuff val  |3 ) Defend val  |4 ) Heal val    |5 ) Draw val    |
+|--- Cost val ---|--- Cost val ---|--- Cost val ---|--- Cost val ---|--- Cost val ---|
+|Name Here       |Name Here       |Name Here       |Name Here       |Name Here       |
+|Name Line 2     |Name Line 2     |Name Line 2     |Name Line 2     |Name Line 2     |
+  ============================================================================
+  asterisk is for multi effect cards
+  *)
+  let l_string l s =
+    (* takes a string and increases or decreases its length to l by padding it
+       with ' ' chars or taking a substring. *)
+    let len = String.length s in
+    if len > l then String.sub s 0 l
+    else if len < l then
+      let padding = String.make (l - len) ' ' in
+      s ^ padding
+    else s (* len = l *)
+  in
+  let three_digit_str i =
+    (* creates a 3 character long string out of any int, with spaces padded in
+       the back. caps at 999 or -99 *)
+    if i > 0 then min i 999 |> string_of_int |> l_string 3
+    else max i (-99) |> string_of_int |> l_string 3
+  in
+  let rec entry_range i1 i2 l =
+    (* returns the entries from i1 to i2 from l. if i1 > List.length l, then it
+       will return []. otherwise, it will [take] the things or something. fr. *)
+    match l with
+    | [] -> []
+    | h :: t ->
+        if i1 > 1 then entry_range (i1 - 1) (i2 - 1) t else List.take i2 l
+  in
+  let keyword_length_str k =
+    let s = string_of_keyword k in
+    let longest_keyword = String.length "Attack" in
+    l_string longest_keyword s
+  in
+  (* variable that controls how many cards can be displayed in a row *)
+  let cards_per_row = 7 in
+  let rec construct_loop e_acc c_acc n_acc1 n_acc2 counter init_c lst =
+    if counter - init_c >= cards_per_row then
+      Printf.sprintf "%s\n%s\n%s\n%s" e_acc c_acc n_acc1 n_acc2
+    else
+      match lst with
+      | [] -> Printf.sprintf "%s\n%s\n%s\n%s" e_acc c_acc n_acc1 n_acc2
+      | card :: rest ->
+          let effects = Cards.get_card_effect card in
+          let e_acc' =
+            e_acc
+            ^
+            match effects with
+            | (eff, value) :: [] ->
+                (* one effect *)
+                l_string 2 (string_of_int counter)
+                ^ ") " ^ keyword_length_str eff ^ " " ^ three_digit_str value
+                ^ "  |"
+            | (eff1, value1) :: rest ->
+                (* multiple effects *)
+                l_string 2 (string_of_int counter)
+                ^ ") " ^ keyword_length_str eff1 ^ " " ^ three_digit_str value1
+                ^ "* |"
+            | [] -> failwith "Card has no effect"
+          in
+          let c_acc' =
+            c_acc
+            ^ Printf.sprintf "--- Cost %s ---|"
+                (card |> Cards.get_card_energy |> three_digit_str)
+          in
+          let card_name_str = String.trim (Cards.get_card_name card) in
+          let name_len = String.length card_name_str in
+          if name_len > 16 then
+            let name_line1 = String.sub card_name_str 0 16 in
+            let name_line2 =
+              String.sub card_name_str 17 (min (name_len - 16) 16)
+              |> l_string 16
+            in
+            let n_acc1' = n_acc1 ^ name_line1 ^ "|" in
+            let n_acc2' = n_acc2 ^ name_line2 ^ "|" in
+            construct_loop e_acc' c_acc' n_acc1' n_acc2' (counter + 1) init_c
+              rest
+          else (* name can fit on the first line *)
+            let name_line1 =
+              String.sub card_name_str 0 name_len |> l_string 16
+            in
+            let n_acc1' = n_acc1 ^ name_line1 ^ "|" in
+            let n_acc2' = n_acc2 ^ "                |" in
+            construct_loop e_acc' c_acc' n_acc1' n_acc2' (counter + 1) init_c
+              rest
+  in
+  let rec row_helper i counter acc =
+    let input_cards = entry_range counter (counter + cards_per_row) cards in
+    if i <= 1 then
+      acc ^ "\n" ^ construct_loop "|" "|" "|" "|" counter counter input_cards
+    else
+      (* pull out the first [row] cards for processing i guess *)
+      acc ^ "\n" ^ construct_loop "|" "|" "|" "|" counter counter input_cards
+      |> row_helper (i - 1) (counter + cards_per_row)
+  in
+  let initial =
+    let temp = List.length cards in
+    if temp mod cards_per_row > 0 then (temp / cards_per_row) + 1
+    else temp / cards_per_row
+  in
+  (* debugging prints lol *)
+  (* initial |> string_of_int |> ( ^ ) "initial is: " |> print_endline; cards |>
+     List.length |> string_of_int |> ( ^ ) "cards length is: " |>
+     print_endline; *)
+  row_helper initial 1 ""
+
 (** [print_hand hand] displays the cards currently available to the player. *)
 let print_hand hand =
   print_endline "\nYour current cards:";
   match hand with
   | [] -> print_endline "No cards in hand."
-  | cards -> List.iteri (fun i card -> print_card (i + 1) card) cards
+  | cards -> print_endline (construct_hand_string cards)
 
-(** [print_card_details card] displays the full details of a selected card. *)
+(** [print_card_details card] displays the name and numerical attributes of a
+    selected card. *)
 let print_card_details card =
-  print_section "CARD DETAILS";
+  print_section "CARD INFO";
   Printf.printf "Name: %s\n" (Cards.get_card_name card);
-  Printf.printf "Energy cost: %d\n" (Cards.get_card_energy card);
-  print_endline "Effects:";
+  print_endline "Attributes:";
   List.iter
     (fun (keyword, amount) ->
-      Printf.printf "- %s %d\n" (string_of_keyword keyword) amount)
+      Printf.printf "- %s: %d\n" (string_of_keyword keyword) amount)
     (Cards.get_card_effect card)
 
 (** [print_shop player items] displays the available shop items. Each item
@@ -165,12 +275,11 @@ let print_shop_message message = Printf.printf "\n%s\n" message
 
 (** [print_combat_status player enemies hand goods_value cards_played
      max_cards_per_turn] displays the current combat information. *)
-let print_combat_status player enemies hand goods_value cards_played
-    max_cards_per_turn =
+let print_combat_status player enemies hand goods_value cards_played =
   print_section "COMBAT STATUS";
   print_player_stats player goods_value;
   List.iter print_enemy enemies;
-  Printf.printf "\nCards played: %d/%d\n" cards_played max_cards_per_turn;
+  Printf.printf "\nCards played: %d\n" cards_played;
   print_hand hand
 
 (** [print_reward amount] displays a gold reward. *)

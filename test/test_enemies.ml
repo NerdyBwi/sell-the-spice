@@ -3,6 +3,28 @@ open SpiceLib
 
 let make_rng () = Random.State.make [| 42 |]
 
+let test_enemy_pool _ =
+  let cancer_loop p =
+    try
+      let i = ref 0 in
+      while !i < 1000 do
+        (* if we managed to somehow come up with 1000 different common enemies
+           then this test should be revamped. *)
+        let _ = Enemies._pull_enemy p !i in
+        incr i
+      done
+    with
+    | Failure e -> assert_failure e (* bad data detected! *)
+    | Invalid_argument e ->
+        (* This is an incredibly crude test that relies on catching an invalid
+           argument error from pulling from a non-existant array index in order
+           to halt and move on. *)
+        ()
+  in
+  cancer_loop 0;
+  cancer_loop 1;
+  cancer_loop 2
+
 let test_make_enemy _ =
   let enemy = Enemies.make_enemy "Goblin" 30 5 10 6 in
   assert_equal "Goblin" (Enemies.get_name enemy);
@@ -84,6 +106,7 @@ let test_scale_turn _ =
 let suite =
   "enemies tests"
   >::: [
+         "valid enemy pool" >:: test_enemy_pool;
          "make enemy" >:: test_make_enemy;
          "add hp" >:: test_add_hp;
          "enemy death" >:: test_enemy_death;
