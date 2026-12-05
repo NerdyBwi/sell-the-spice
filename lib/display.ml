@@ -58,6 +58,9 @@ let print_card index card =
     (string_of_keyword keyword)
     amount
 
+(** [construct_hand_string cards] creates a string that represents the cards
+    held by the player. An example is provided in a comment in the body of the
+    code, because OCamlformat is annoying. *)
 let construct_hand_string cards =
   (*==========================EXAMPLE===========================================
 |1 ) Attack val* |2 ) Debuff val  |3 ) Defend val  |4 ) Heal val    |5 ) Draw val    |
@@ -100,10 +103,10 @@ let construct_hand_string cards =
   let cards_per_row = 7 in
   let rec construct_loop e_acc c_acc n_acc1 n_acc2 counter init_c lst =
     if counter - init_c >= cards_per_row then
-      Printf.sprintf "%s\n%s\n%s\n%s" e_acc c_acc n_acc1 n_acc2
+      Printf.sprintf "%s\n%s\n%s\n%s" n_acc1 n_acc2 c_acc e_acc
     else
       match lst with
-      | [] -> Printf.sprintf "%s\n%s\n%s\n%s" e_acc c_acc n_acc1 n_acc2
+      | [] -> Printf.sprintf "%s\n%s\n%s\n%s" n_acc1 n_acc2 c_acc e_acc
       | card :: rest ->
           let effects = Cards.get_card_effect card in
           let e_acc' =
@@ -132,7 +135,7 @@ let construct_hand_string cards =
           if name_len > 16 then
             let name_line1 = String.sub card_name_str 0 16 in
             let name_line2 =
-              String.sub card_name_str 17 (min (name_len - 16) 16)
+              String.sub card_name_str 16 (min (name_len - 16) 16)
               |> l_string 16
             in
             let n_acc1' = n_acc1 ^ name_line1 ^ "|" in

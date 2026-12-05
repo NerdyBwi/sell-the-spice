@@ -17,6 +17,11 @@ val print_enemy_defeated : Enemies.t -> unit
 (** [print_enemy_defeated enemy] displays a message when the enemy is defeated.
 *)
 
+val construct_hand_string : Cards.t list -> string
+(** [construct_hand_string cards] creates a string that represents the cards
+    held by the player. An example is provided in a comment in the body of the
+    code, because OCamlformat is annoying. *)
+
 val print_hand : Cards.t list -> unit
 (** [print_hand hand] displays the cards currently available to the player. *)
 
