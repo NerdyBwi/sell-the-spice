@@ -290,7 +290,7 @@ let select_card (i : int) (s : t) =
   else
     let hand = get_hand s in
     let size = List.length hand in
-    if i > size then Error "Invalid input"
+    if i >= size then Error "Invalid input"
     else
       let helper_choose_card acc card =
         (* takes a card, checks if the input matches the current index, then
