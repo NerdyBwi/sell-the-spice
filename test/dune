@@ -6,5 +6,6 @@
   test_enemies
   test_combat
   test_drawcards
-  )
- (libraries SpiceLib ounit2))
+  test_display
+  test_game)
+ (libraries SpiceLib ounit2 unix))
