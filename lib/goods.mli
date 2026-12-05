@@ -1,5 +1,5 @@
 (** Goods are trade items (spices) that the player buys in shops and holds in
-    their inventory. Goodsscount towards the final score, while also sometimes
+    their inventory. Goods count towards the final score, while also sometimes
     providing flat attack, or hp bonuses.
 
     A value of type [t] is one {e kind} of good (for example: Saffron), not a
@@ -12,7 +12,8 @@ type t
 type rarity =
   | Common
   | Uncommon
-  | Rare  (** Rarity of the specific good. *)
+  | Rare
+(** How rare a good is. Rarer goods are meant to appear less often in shops. *)
 
 val name : t -> string
 (** [name g] is the display name of [g], e.g. ["Saffron"]. Names are unique
@@ -56,5 +57,11 @@ val atk_bonus : t -> int
 val hp_bonus : t -> int
 (** [hp_bonus g] is the max HP one [g] adds while held. Never negative. *)
 
+val rarity : t -> rarity
+(** [rarity g] is how rare [g] is. *)
+
 val inventory_bonuses : (t * int) array -> int * int
-(** [inventory_bonuses inv] is [(atk, hp)], the summed bonuses of [inv]. *)
+(** [inventory_bonuses inv] is [(atk, hp)], where [atk] is the sum of
+    [atk_bonus g * count] and [hp] the sum of [hp_bonus g * count] over every
+    [(g, count)] in [inv]; [(0, 0)] for an empty array. Takes the shape that
+    [Player.get_goods] returns. *)

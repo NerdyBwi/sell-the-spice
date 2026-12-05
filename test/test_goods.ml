@@ -20,8 +20,9 @@ let catalog_tests =
       assert_equal ~printer:pint (List.length ns)
         (List.length (List.sort_uniq compare ns)) );
     ( "names are non-empty" >:: fun _ ->
-      List.iter (fun g -> assert_bool "empty name" (Goods.name g <> "")) Goods.all
-    );
+      List.iter
+        (fun g -> assert_bool "empty name" (Goods.name g <> ""))
+        Goods.all );
     ( "prices positive, values non-negative" >:: fun _ ->
       List.iter
         (fun g ->
@@ -52,8 +53,7 @@ let rng seed = Random.State.make [| seed |]
 let random_selection_tests =
   [
     ( "same seed gives same selection" >:: fun _ ->
-      assert_equal
-        ~printer:(String.concat ", ")
+      assert_equal ~printer:(String.concat ", ")
         (names (Goods.random_selection (rng 42) 4))
         (names (Goods.random_selection (rng 42) 4)) );
     ( "returns n goods" >:: fun _ ->
@@ -115,8 +115,37 @@ let to_string_tests =
       assert_bool "description" (contains s (Goods.description g)) );
   ]
 
+(* ---------- Bonuses and rarity ---------- *)
+
+let ppair (a, h) = Printf.sprintf "(%d, %d)" a h
+
+let bonus_tests =
+  [
+    ( "bonuses are non-negative" >:: fun _ ->
+      List.iter
+        (fun g ->
+          assert_bool (Goods.name g ^ " atk") (Goods.atk_bonus g >= 0);
+          assert_bool (Goods.name g ^ " hp") (Goods.hp_bonus g >= 0))
+        Goods.all );
+    ( "empty inventory has no bonuses" >:: fun _ ->
+      assert_equal ~printer:ppair (0, 0) (Goods.inventory_bonuses [||]) );
+    ( "bonuses are summed per good and count" >:: fun _ ->
+      let saffron = find "Saffron" and salt = find "Salt" in
+      let expected =
+        ( (2 * Goods.atk_bonus saffron) + (3 * Goods.atk_bonus salt),
+          (2 * Goods.hp_bonus saffron) + (3 * Goods.hp_bonus salt) )
+      in
+      assert_equal ~printer:ppair expected
+        (Goods.inventory_bonuses [| (saffron, 2); (salt, 3) |]) );
+    ( "zero count adds no bonus" >:: fun _ ->
+      assert_equal ~printer:ppair (0, 0)
+        (Goods.inventory_bonuses [| (find "Saffron", 0) |]) );
+    ( "salt is common" >:: fun _ ->
+      assert_equal Goods.Common (Goods.rarity (find "Salt")) );
+  ]
+
 let () =
   run_test_tt_main
     ("Goods"
     >::: catalog_tests @ of_name_tests @ random_selection_tests
-         @ inventory_value_tests @ to_string_tests)
+         @ inventory_value_tests @ to_string_tests @ bonus_tests)
