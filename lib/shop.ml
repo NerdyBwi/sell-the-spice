@@ -16,7 +16,7 @@ type transaction_result =
   | Not_sellable
   | Invalid_action
 
-type selection = slot option array
+type t = slot option array
 (** Shop type, contains an array of item/price tuple*)
 
 type shop_state =
@@ -24,9 +24,8 @@ type shop_state =
   | Selling
   | Leaving
 
-type t = {
-  buy_menu : selection;
-  sell_menu : selection;
+type state = {
+  shop : t;
   player : Player.t;
   status : shop_state;
 }
