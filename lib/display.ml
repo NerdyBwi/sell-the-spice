@@ -286,13 +286,13 @@ let print_card_purchase_options () =
 (** [print_shop_message message] displays a shop transaction message. *)
 let print_shop_message message = Printf.printf "\n%s\n" message
 
-(** [print_combat_status player enemies hand goods_value cards_played
-     max_cards_per_turn] displays the current combat information. *)
-let print_combat_status player enemies hand goods_value cards_played =
+(** [print_combat_status player enemies hand goods_value energy] displays the
+    current combat information and remaining energy. *)
+let print_combat_status player enemies hand goods_value energy =
   print_section "COMBAT STATUS";
   print_player_stats player goods_value;
   List.iter print_enemy enemies;
-  Printf.printf "\nCards played: %d\n" cards_played;
+  Printf.printf "\nEnergy remaining: %d\n" energy;
   print_hand hand;
   print_endline ""
 
