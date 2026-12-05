@@ -21,13 +21,11 @@ let print_player_stats player goods_value =
   Printf.printf "Gold: %d\n" (Player.get_gold player);
   Printf.printf "Goods value: %d\n" goods_value
 
-(** [print_enemy enemy] displays the enemy's current statistics and intent. *)
+(** [print_enemy enemy] displays the enemy's health, block, and intent. *)
 let print_enemy enemy =
   Printf.printf "\nEnemy: %s\n" (Enemies.get_name enemy);
-  Printf.printf "Health: %d/%d\n" (Enemies.get_hp enemy)
-    (Enemies.get_max_hp enemy);
-  Printf.printf "Damage: %d\n" (Enemies.get_atk enemy);
-  Printf.printf "Block: %d\n" (Enemies.get_block enemy);
+  Printf.printf "Health: %d/%d | Block: %d\n" (Enemies.get_hp enemy)
+    (Enemies.get_max_hp enemy) (Enemies.get_block enemy);
   Printf.printf "Intent: %s\n" (Enemies.intent_to_string enemy)
 
 (** [print_enemy_defeated enemy] displays a message when an enemy is defeated.
@@ -192,7 +190,7 @@ let print_card_details card =
 (** [print_shop player items] displays the available shop items. Each item
     contains its name, buying price, and selling price. *)
 let print_shop player items =
-  print_section "SHOP";
+  print_section "SHOP STATUS";
   print_endline "\nAvailable items:";
   match items with
   | [] -> print_endline "No items available."
