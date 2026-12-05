@@ -108,77 +108,44 @@ let run_combat_encounter rng player =
   let enemies = Enemies.init_enemies rng 1 in
   let combat = Combat.init_combat rng player enemies in
 
-  let rec combat_loop selected_index =
+  let rec combat_loop () =
     if
       (not (Combat.is_over combat))
       && Player.check_alive (Combat.get_player combat)
     then (
       display_combat combat;
 
-      let hand = Combat.get_hand combat in
-      let hand_size = List.length hand in
+      let selected_card = Combat.get_selected_card_opt combat in
 
-      if hand_size = 0 then (
-        (* No cards remain, so let Combat handle the end of the turn. *)
-        Combat.run_combat rng combat None;
-        combat_loop 0)
-      else
-        (* Keep the selected index within the current hand. *)
-        let selected_index =
-          if selected_index >= hand_size then 0 else max 0 selected_index
-        in
+      let () =
+        match selected_card with
+        | None ->
+            Display.print_message "Currently selected card: None";
+            Display.print_message
+              "Enter a card number to select it, or press Enter to keep the \
+               current selection:";
+            let action = read_line () |> String.trim in
+            Combat.run_combat rng combat (int_of_string_opt action)
+        | Some card -> (
+            Display.print_message
+              ("Currently selected card: " ^ Cards.get_card_name card);
+            Display.print_message
+              "Press 1 to play, 2 to cancel, or 3 to inspect:";
 
-        let selected_card = List.nth hand selected_index in
+            let action = read_line () |> String.trim in
 
-        Display.print_message
-          ("Currently selected card: " ^ Cards.get_card_name selected_card);
-        Display.print_message
-          "Enter a card number to select it, or press Enter to keep the \
-           current selection:";
+            match action with
+            | "3" ->
+                Display.print_card_details card;
+                Display.print_message "Press Enter to return to card selection.";
+                ignore (read_line ());
+                combat_loop ()
+            | _ -> Combat.run_combat rng combat (int_of_string_opt action))
+      in
 
-        let selection = read_line () |> String.trim in
-
-        let selected_index =
-          match selection with
-          | "" -> selected_index
-          | _ -> (
-              match int_of_string_opt selection with
-              | Some number when number >= 1 && number <= hand_size ->
-                  number - 1
-              | _ ->
-                  Display.print_message "Invalid card number.";
-                  selected_index)
-        in
-
-        let selected_card = List.nth hand selected_index in
-
-        Display.print_message
-          ("Currently selected card: " ^ Cards.get_card_name selected_card);
-        Display.print_message "Press 1 to play, 2 to cancel, or 3 to inspect:";
-
-        let action = read_line () |> String.trim in
-
-        match action with
-        | "1" ->
-            Combat.run_combat rng combat (Some (selected_index + 1));
-            let new_hand_size = List.length (Combat.get_hand combat) in
-            let next_index =
-              if new_hand_size = 0 then 0
-              else min selected_index (new_hand_size - 1)
-            in
-            combat_loop next_index
-        | "2" -> combat_loop selected_index
-        | "3" ->
-            Display.print_card_details selected_card;
-            Display.print_message "Press Enter to return to card selection.";
-            ignore (read_line ());
-            combat_loop selected_index
-        | _ ->
-            Display.print_message "Invalid action.";
-            combat_loop selected_index)
+      combat_loop ())
   in
-
-  combat_loop 0;
+  combat_loop ();
   let updated_player = Combat.get_player combat in
 
   if not (Player.check_alive updated_player) then (
