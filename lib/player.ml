@@ -27,6 +27,18 @@ let init_player name hp atk gold initial_deck_size initial_goods_size =
 (** Retrieves the name of the player. *)
 let get_name player = player.name
 
+(** Retrieves the player's goods inventory. Each entry contains the good and the
+    count of the good. Does not contain empty inventory slots. *)
+let get_goods player =
+  player.goods |> Array.to_list
+  |> List.fold_left
+       (fun acc (opt, count) ->
+         match opt with
+         | Some good -> (good, count) :: acc
+         | None -> acc)
+       []
+  |> Array.of_list
+
 (* ============================================================================
    Health functions
    ============================================================================ *)
@@ -35,7 +47,11 @@ let get_name player = player.name
 let get_hp player = player.hp
 
 (** Retrieves the max HP of a player. *)
-let get_max_hp player = player.hp_max
+let get_max_hp player =
+  player.hp_max + snd (Goods.inventory_bonuses (get_goods player))
+
+(** [clamp_hp player] lowers [player]'s HP to their max HP if it is above it. *)
+let clamp_hp player = player.hp <- min player.hp (get_max_hp player)
 
 (** [check_alive player] checks if the player's HP is positive. Returns [true]
     if it is.*)
@@ -46,7 +62,7 @@ let check_alive player = player.hp > 0
     players. *)
 let add_hp num player =
   if check_alive player then
-    Ok (player.hp <- min (player.hp + num) player.hp_max)
+    Ok (player.hp <- min (player.hp + num) (get_max_hp player))
   else
     Error
       (Printf.sprintf
@@ -102,7 +118,8 @@ let add_gold num player =
    ============================================================================ *)
 
 (** Retrieves the attack stat of a player. *)
-let get_atk player = player.atk
+let get_atk player =
+  player.atk + fst (Goods.inventory_bonuses (get_goods player))
 
 (** [add_atk num player] adds that number of atk to the player's atk stat. Works
     with negative integers. Does not allow a modification that would result in a
@@ -193,18 +210,6 @@ let add_deck_size n player =
    Goods inventory functions
    ============================================================================ *)
 
-(** Retrieves the player's goods inventory. Each entry contains the good and the
-    count of the good. Does not contain empty inventory slots. *)
-let get_goods player =
-  player.goods |> Array.to_list
-  |> List.fold_left
-       (fun acc (opt, count) ->
-         match opt with
-         | Some good -> (good, count) :: acc
-         | None -> acc)
-       []
-  |> Array.of_list
-
 (** Retrieves the max size of the player's goods inventory. *)
 let get_goods_size player = Array.length player.goods
 
@@ -287,7 +292,9 @@ let remove_good_amount good count player =
         else (
           inventory.(i) <- (Some good, snd inventory.(i) - count);
           let _, new_count = inventory.(i) in
-          if new_count = 0 then Ok (inventory.(i) <- (None, 0)) else Ok ())
+          if new_count = 0 then inventory.(i) <- (None, 0);
+          clamp_hp player;
+          Ok ())
     | None -> Error error_str_unfound_good_remove
 
 (** [remove_good good player] removes all of the goods from the player's
@@ -305,6 +312,7 @@ let remove_good good player =
   | Some i ->
       let outcome = Ok (snd inventory.(i)) in
       inventory.(i) <- (None, 0);
+      clamp_hp player;
       outcome
   | None -> Error error_str_unfound_good_remove
 
