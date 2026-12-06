@@ -193,6 +193,7 @@ let run_combat_encounter_with_enemies rng player enemies title =
     ignore (read_line ());
     display_combat combat);
   Display.print_section "COMBAT OVER";
+  print_endline "";
   if Player.check_alive updated_player then
     List.iter
       (fun enemy ->
