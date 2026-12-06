@@ -37,9 +37,11 @@ val of_name : string -> t option
 
 val random_selection : Random.State.t -> int -> t list
 (** [random_selection rng n] is [min n (List.length all)] distinct goods chosen
-    at random from [all] using [rng], for a shop to offer. Two states created
-    from the same seed give the same result. Raises [Invalid_argument] if
-    [n < 0]. *)
+    at random from [all] using [rng], for a shop to offer. The first two are
+    [Common]; each one after that is [Uncommon] with 80% chance and [Rare] with
+    20% chance. When no goods of the wanted rarity are left, one of another
+    rarity is used instead. Two states created from the same seed give the same
+    result. Raises [Invalid_argument] if [n < 0]. *)
 
 val inventory_value : (t * int) array -> int
 (** [inventory_value inv] is the sum of [value g * count] over every

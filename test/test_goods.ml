@@ -144,8 +144,48 @@ let bonus_tests =
       assert_equal Goods.Common (Goods.rarity (find "Salt")) );
   ]
 
+(* ---------- Rarity pools in random_selection ---------- *)
+
+let shop seed = Goods.random_selection (rng seed) 3
+let seeds n = List.init n (fun i -> i + 1)
+
+let rarity_tests =
+  [
+    ( "every rarity has at least one good" >:: fun _ ->
+      List.iter
+        (fun r ->
+          assert_bool "empty pool"
+            (List.exists (fun g -> Goods.rarity g = r) Goods.all))
+        [ Goods.Common; Goods.Uncommon; Goods.Rare ] );
+    ( "first two shop goods are Common" >:: fun _ ->
+      List.iter
+        (fun seed ->
+          match shop seed with
+          | a :: b :: _ ->
+              assert_equal Goods.Common (Goods.rarity a);
+              assert_equal Goods.Common (Goods.rarity b)
+          | _ -> assert_failure "shop has fewer than 2 goods")
+        (seeds 200) );
+    ( "third shop good is never Common" >:: fun _ ->
+      List.iter
+        (fun seed ->
+          assert_bool "third good is Common"
+            (Goods.rarity (List.nth (shop seed) 2) <> Goods.Common))
+        (seeds 200) );
+    ( "third shop good is Rare about 20% of the time" >:: fun _ ->
+      let rares =
+        List.length
+          (List.filter
+             (fun seed -> Goods.rarity (List.nth (shop seed) 2) = Goods.Rare)
+             (seeds 1000))
+      in
+      assert_bool
+        (Printf.sprintf "%d of 1000 were Rare" rares)
+        (rares > 120 && rares < 280) );
+  ]
+
 let () =
   run_test_tt_main
     ("Goods"
     >::: catalog_tests @ of_name_tests @ random_selection_tests
-         @ inventory_value_tests @ to_string_tests @ bonus_tests)
+         @ inventory_value_tests @ to_string_tests @ bonus_tests @ rarity_tests)
