@@ -61,10 +61,9 @@ let print_card index card =
     code, because OCamlformat is annoying. *)
 let construct_hand_string cards =
   (*==========================EXAMPLE===========================================
-|1 ) Attack val* |2 ) Debuff val  |3 ) Defend val  |4 ) Heal val    |5 ) Draw val    |
-|--- Cost val ---|--- Cost val ---|--- Cost val ---|--- Cost val ---|--- Cost val ---|
-|Name Here       |Name Here       |Name Here       |Name Here       |Name Here       |
-|Name Line 2     |Name Line 2     |Name Line 2     |Name Line 2     |Name Line 2     |
+|Name Here        |Name Here       |Name Here       | Name Here      |Name Here       |
+|--- Cost val --- |--- Cost val ---|--- Cost val ---|--- Cost val ---|--- Cost val ---|
+|1 ) Attack val * |2 ) Debuff val  |3 ) Defend val  |4 ) Heal val    |5 ) Draw val    |
   ============================================================================
   asterisk is for multi effect cards
   *)
@@ -284,13 +283,14 @@ let print_card_purchase_options () =
 (** [print_shop_message message] displays a shop transaction message. *)
 let print_shop_message message = Printf.printf "\n%s\n" message
 
-(** [print_combat_status player enemies hand goods_value energy] displays the
-    current combat information and remaining energy. *)
-let print_combat_status player enemies hand goods_value energy =
+(** [print_combat_status player enemies hand goods_value energy turn] displays
+    the current combat information, remaining energy, and turn number. *)
+let print_combat_status player enemies hand goods_value energy turn =
   print_section "COMBAT STATUS";
   print_player_stats player goods_value;
   List.iter print_enemy enemies;
-  Printf.printf "\nEnergy remaining: %d\n" energy;
+  Printf.printf "\nEnergy remaining: %d" energy;
+  Printf.printf "\nTurn: %d\n" turn;
   print_hand hand;
   print_endline ""
 
