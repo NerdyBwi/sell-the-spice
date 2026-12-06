@@ -303,12 +303,14 @@ let print_message message = print_endline message
 (** [print_selling_phase goods_value] displays the value of the goods held. *)
 let print_selling_phase goods_value =
   print_section "FINAL SELLING PHASE";
+  print_endline "";
   Printf.printf "Your goods are worth %d gold.\n" goods_value;
   print_endline "Goods have not been sold."
 
 (** [print_final_report player score] displays the final report. *)
 let print_final_report player score =
   print_section "FINAL REPORT";
+  print_endline "";
   if Player.check_alive player then print_endline "The demo is complete!"
   else print_endline "You were defeated!";
   Printf.printf "\nFinal health: %d/%d\n" (Player.get_hp player)
