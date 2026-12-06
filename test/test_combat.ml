@@ -79,6 +79,28 @@ let test_play_card _ =
   | Error message ->
       assert_bool "Error message should not be empty" (String.length message > 0)
 
+let spice_player () =
+  let player = make_player () in
+  match Goods.of_name "Spice" with
+  | None -> assert_failure "no good named Spice"
+  | Some spice ->
+      Result.get_ok (Player.add_good spice 1 player);
+      player
+
+let test_energy_default _ =
+  let combat =
+    Combat.init_combat (make_rng ()) (make_player ()) [ make_enemy () ]
+  in
+  assert_equal ~printer:string_of_int 3 (Combat.get_energy combat)
+
+let test_energy_with_spice _ =
+  let combat =
+    Combat.init_combat (make_rng ()) (spice_player ()) [ make_enemy () ]
+  in
+  assert_equal ~printer:string_of_int 4 (Combat.get_energy combat);
+  Combat._end_turn (make_rng ()) combat;
+  assert_equal ~printer:string_of_int 4 (Combat.get_energy combat)
+
 let suite =
   "combat tests"
   >::: [
@@ -90,6 +112,8 @@ let suite =
          "combat ends when player dies" >:: test_combat_ends_when_player_dies;
          "end turn" >:: test_end_turn;
          "play card" >:: test_play_card;
+         "energy starts at 3" >:: test_energy_default;
+         "Spice gives 4 energy each turn" >:: test_energy_with_spice;
        ]
 
 let () = run_test_tt_main suite

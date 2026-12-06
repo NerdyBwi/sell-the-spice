@@ -190,7 +190,7 @@ let init_combat rng (player : Player.t) (enemies : Enemies.t list) =
       enemies;
       status = Ongoing;
       turn = 1;
-      energy = default_energy_per_turn;
+      energy = default_energy_per_turn + Player.get_energy_bonus player;
       draw_pile = Array.to_list draw_pile;
       discard_pile = [];
       hand = [];
@@ -357,7 +357,8 @@ let end_turn (rng : Random.State.t) (state : t) =
     draw_hand rng state default_cards_drawn_per_turn;
     List.iter (fun enemy -> execute_enemy_turn enemy state) state.enemies;
     state.block <- 0;
-    state.energy <- default_energy_per_turn;
+    state.energy <-
+      default_energy_per_turn + Player.get_energy_bonus state.player;
     state.turn <- state.turn + 1;
     List.iter
       (fun enemy ->

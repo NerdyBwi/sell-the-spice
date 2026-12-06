@@ -13,8 +13,8 @@ let find name =
 
 let catalog_tests =
   [
-    ( "catalog has 10 goods" >:: fun _ ->
-      assert_equal ~printer:pint 10 (List.length Goods.all) );
+    ( "catalog has 11 goods" >:: fun _ ->
+      assert_equal ~printer:pint 11 (List.length Goods.all) );
     ( "names are unique" >:: fun _ ->
       let ns = names Goods.all in
       assert_equal ~printer:pint (List.length ns)
@@ -184,8 +184,35 @@ let rarity_tests =
         (rares > 120 && rares < 280) );
   ]
 
+(* ---------- Spice and energy ---------- *)
+
+let energy_tests =
+  [
+    ( "Spice is a 75-gold, 0-score Rare good with +1 energy" >:: fun _ ->
+      let spice = find "Spice" in
+      assert_equal ~printer:pint 75 (Goods.price spice);
+      assert_equal ~printer:pint 0 (Goods.value spice);
+      assert_equal Goods.Rare (Goods.rarity spice);
+      assert_equal ~printer:pint 1 (Goods.energy_bonus spice) );
+    ( "no other good gives energy" >:: fun _ ->
+      List.iter
+        (fun g ->
+          if Goods.name g <> "Spice" then
+            assert_equal ~printer:pint 0 (Goods.energy_bonus g))
+        Goods.all );
+    ( "empty inventory gives no energy" >:: fun _ ->
+      assert_equal ~printer:pint 0 (Goods.inventory_energy [||]) );
+    ( "zero Spice gives no energy" >:: fun _ ->
+      assert_equal ~printer:pint 0
+        (Goods.inventory_energy [| (find "Spice", 0) |]) );
+    ( "energy does not stack" >:: fun _ ->
+      assert_equal ~printer:pint 1
+        (Goods.inventory_energy [| (find "Salt", 2); (find "Spice", 3) |]) );
+  ]
+
 let () =
   run_test_tt_main
     ("Goods"
     >::: catalog_tests @ of_name_tests @ random_selection_tests
-         @ inventory_value_tests @ to_string_tests @ bonus_tests @ rarity_tests)
+         @ inventory_value_tests @ to_string_tests @ bonus_tests @ rarity_tests
+         @ energy_tests)
