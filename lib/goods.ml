@@ -79,7 +79,7 @@ let clove =
     value = 13;
     atk_bonus = 0;
     hp_bonus = 0;
-    rarity = Common;
+    rarity = Uncommon;
   }
 
 let nutmeg =
@@ -90,7 +90,7 @@ let nutmeg =
     value = 15;
     atk_bonus = 0;
     hp_bonus = 0;
-    rarity = Common;
+    rarity = Uncommon;
   }
 
 let cardamom =
@@ -101,7 +101,7 @@ let cardamom =
     value = 20;
     atk_bonus = 0;
     hp_bonus = 0;
-    rarity = Common;
+    rarity = Uncommon;
   }
 
 let star_anise =
@@ -112,7 +112,7 @@ let star_anise =
     value = 22;
     atk_bonus = 0;
     hp_bonus = 0;
-    rarity = Common;
+    rarity = Uncommon;
   }
 
 let vanilla =
@@ -123,7 +123,7 @@ let vanilla =
     value = 30;
     atk_bonus = 0;
     hp_bonus = 0;
-    rarity = Common;
+    rarity = Rare;
   }
 
 let saffron =
@@ -134,7 +134,7 @@ let saffron =
     value = 42;
     atk_bonus = 0;
     hp_bonus = 0;
-    rarity = Common;
+    rarity = Rare;
   }
 
 let all =
@@ -155,13 +155,48 @@ let all =
 
 let of_name s = List.find_opt (fun g -> g.name = s) all
 
+(* [pool rng r] is every good in [all] with rarity [r], in random order. *)
+let pool rng r =
+  let goods = Array.of_list (List.filter (fun g -> g.rarity = r) all) in
+  Array.shuffle ~rand:(Random.State.int rng) goods;
+  Array.to_list goods
+
 let random_selection rng n =
   if n < 0 then invalid_arg "Goods.random_selection: negative count"
   else
-    let goods = Array.of_list all in
-    Array.shuffle ~rand:(Random.State.int rng) goods;
-    let count = min n (Array.length goods) in
-    Array.to_list (Array.sub goods 0 count)
+    let pools =
+      [
+        (Common, ref (pool rng Common));
+        (Uncommon, ref (pool rng Uncommon));
+        (Rare, ref (pool rng Rare));
+      ]
+    in
+    (* [take r] removes and returns the next good in pool [r], if any. *)
+    let take r =
+      let p = List.assoc r pools in
+      match !p with
+      | [] -> None
+      | g :: rest ->
+          p := rest;
+          Some g
+    in
+    let slot_rarity i =
+      if i < 2 then Common
+      else if Random.State.int rng 100 < 80 then Uncommon
+      else Rare
+    in
+    let count = min n (List.length all) in
+    let rec fill i =
+      if i >= count then []
+      else
+        let g =
+          match List.find_map take [ slot_rarity i; Uncommon; Rare; Common ] with
+          | Some g -> g
+          | None -> assert false (* impossible: count <= List.length all *)
+        in
+        g :: fill (i + 1)
+    in
+    fill 0
 
 let inventory_value inv =
   Array.fold_left (fun total (g, count) -> total + (g.value * count)) 0 inv
