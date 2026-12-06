@@ -169,7 +169,7 @@ let draw_cards rng state amount =
                ours. *)
             thing)
   in
-  redrawn_hand
+  List.rev redrawn_hand
 
 (**[draw_hand rng state amount] is a wrapper function that mutates the hand
    after drawing cards. *)
@@ -290,7 +290,7 @@ let select_card (i : int) (s : t) =
   else
     let hand = get_hand s in
     let size = List.length hand in
-    if i > size then Error "Invalid input"
+    if i >= size then Error "Invalid input"
     else
       let helper_choose_card acc card =
         (* takes a card, checks if the input matches the current index, then
@@ -310,7 +310,7 @@ let select_card (i : int) (s : t) =
       | None ->
           (* this branch should never occur in theory *)
           Error "Could not find card in hand"
-      | Some selected_card -> Ok (selected_card, new_hand)
+      | Some selected_card -> Ok (selected_card, List.rev new_hand)
 
 (** [play_card card new_hand state] plays the card associated with [input] from
     the player's hand. Returns an Error if the card cannot be played / the input
@@ -331,7 +331,7 @@ let play_card rng (card : Cards.t) (new_hand : Cards.t list) (s : t) =
           Ok (mutate_hand s new_hand)
       | Some new_cards ->
           (* we have new cards to add to our hand: *)
-          let new_hand' = new_cards @ new_hand in
+          let new_hand' = new_hand @ new_cards in
           Ok (mutate_hand s new_hand'))
 
 (** obsolete function for previous implementation of play_card, which selected
@@ -385,41 +385,32 @@ let end_turn_condition state =
     when given an [input] action. [None] inputs are needed to initiate enemy
     turns or something. *)
 let run_combat (rng : Random.State.t) (state : t) (input_opt : int option) =
-  if end_turn_condition state then
-    (* an automatic end turn condition has been met *)
-    end_turn rng state
-  else (* it is the player's turn. *)
+  if end_turn_condition state then end_turn rng state
+  else
     match input_opt with
-    | None ->
-        (*probably an invalid input, we'll just ignore it and do nothing*)
-        ()
+    | None -> ()
     | Some input ->
-        (if input = 0 then (* input 0 is our end turn button / action *)
-           end_turn rng state
-         else
-           match get_selected_card_opt state with
-           | Some card ->
-               if
-                 (* 1 is yes, 2 is no*)
-                 input = 1
-               then
-                 if state.energy <= 0 then (* do nothing *) ()
-                 else (* play the card *)
-                   match
-                     play_card rng card (get_selected_new_hand state) state
-                   with
-                   | Ok _ -> ()
-                   | Error e -> ()
-               else if input = 2 then (* deselect the current card *)
-                 mutate_selected state None []
-               else (* ignore invalid inputs *) ()
-           | None -> (
-               (* we need to select a card now *)
-               match select_card (input - 1) state with
-               | Error e -> (* probably invalid input *) ()
-               | Ok (chosen_card, new_hand) ->
-                   mutate_selected state (Some chosen_card) new_hand));
-        (* recheck end turn conditions *)
+        (match get_selected_card_opt state with
+        | Some card ->
+            (* A card is awaiting confirmation. Only 1 and 2 are valid. *)
+            if input = 1 then
+              match play_card rng card (get_selected_new_hand state) state with
+              | Ok _ -> ()
+              | Error _ -> ()
+            else if input = 2 then mutate_selected state None []
+            else
+              (* Ignore invalid inputs and preserve the selection. *)
+              ()
+        | None -> (
+            if
+              (* No card is selected: handle the normal combat menu. *)
+              input = 0
+            then end_turn rng state
+            else
+              match select_card (input - 1) state with
+              | Error _ -> ()
+              | Ok (chosen_card, new_hand) ->
+                  mutate_selected state (Some chosen_card) new_hand));
         if end_turn_condition state then end_turn rng state
 
 (* ============================================================================

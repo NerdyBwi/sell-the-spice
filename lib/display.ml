@@ -21,13 +21,11 @@ let print_player_stats player goods_value =
   Printf.printf "Gold: %d\n" (Player.get_gold player);
   Printf.printf "Goods value: %d\n" goods_value
 
-(** [print_enemy enemy] displays the enemy's current statistics and intent. *)
+(** [print_enemy enemy] displays the enemy's health, block, and intent. *)
 let print_enemy enemy =
   Printf.printf "\nEnemy: %s\n" (Enemies.get_name enemy);
-  Printf.printf "Health: %d/%d\n" (Enemies.get_hp enemy)
-    (Enemies.get_max_hp enemy);
-  Printf.printf "Damage: %d\n" (Enemies.get_atk enemy);
-  Printf.printf "Block: %d\n" (Enemies.get_block enemy);
+  Printf.printf "Health: %d/%d | Block: %d\n" (Enemies.get_hp enemy)
+    (Enemies.get_max_hp enemy) (Enemies.get_block enemy);
   Printf.printf "Intent: %s\n" (Enemies.intent_to_string enemy)
 
 (** [print_enemy_defeated enemy] displays a message when an enemy is defeated.
@@ -192,8 +190,7 @@ let print_card_details card =
 (** [print_shop player items] displays the available shop items. Each item
     contains its name, buying price, and selling price. *)
 let print_shop player items =
-  print_section "SHOP";
-  Printf.printf "Gold: %d\n" (Player.get_gold player);
+  print_section "SHOP STATUS";
   print_endline "\nAvailable items:";
   match items with
   | [] -> print_endline "No items available."
@@ -232,11 +229,11 @@ let print_shop_inventory player =
 
 (** [print_shop_menu mode item_count] displays the current shop mode and
     available choices. *)
-let print_shop_menu mode item_count =
+let print_shop_menu mode _item_count =
   print_endline ("\nCurrent mode: " ^ mode);
-  Printf.printf "\n%d. Switch to %s\n" (item_count + 1)
-    (if mode = "Buying" then "Selling" else "Buying");
-  Printf.printf "%d. Leave shop\n" (item_count + 2);
+  print_endline "Choose 1-6 to buy an item.";
+  print_endline "7. Switch to Selling";
+  print_endline "0. Exit Shop/Sell";
   print_endline "\nEnter your choice:"
 
 (** [print_buy_menu items] displays the available items and their prices. Each
@@ -253,19 +250,30 @@ let print_buy_menu items =
   print_endline "\n0. Back";
   print_endline "\nChoose an item to view its details:"
 
-(** [print_sell_menu items] displays the goods available for selling. Each item
-    is represented by its name and selling price. *)
-let print_sell_menu items =
+(** [print_sell_menu items current_page total_pages player] displays the goods
+    available for selling, their selling prices, the player's current gold, and
+    the current page number. *)
+let print_sell_menu items current_page total_pages player =
   print_section "SELL GOODS";
+  Printf.printf "Gold: %d\n" (Player.get_gold player);
+  print_endline "";
+  print_endline "Goods:";
   (match items with
-  | [] -> print_endline "You have no goods to sell."
+  | [] -> print_endline "You have no goods on this page."
   | items ->
       List.iteri
         (fun i (name, price) ->
-          Printf.printf "%d. %s - %d gold\n" (i + 1) name price)
+          Printf.printf "%d. %s - %d gold each\n" (i + 1) name price)
         items);
-  print_endline "\n0. Back";
-  print_endline "\nChoose a good to sell:"
+  print_endline "";
+  Printf.printf "Page %d/%d\n\n" current_page total_pages;
+  print_endline "Current mode: Selling";
+  print_endline "Choose 1-6 to sell a good.";
+  print_endline "7. Switch to Buying";
+  print_endline "8. Next page";
+  print_endline "9. Previous page";
+  print_endline "0. Exit Shop/Sell";
+  print_endline "\nEnter your choice:"
 
 (** [print_card_purchase_options ()] displays the purchase and back options. *)
 let print_card_purchase_options () =
@@ -276,14 +284,15 @@ let print_card_purchase_options () =
 (** [print_shop_message message] displays a shop transaction message. *)
 let print_shop_message message = Printf.printf "\n%s\n" message
 
-(** [print_combat_status player enemies hand goods_value cards_played
-     max_cards_per_turn] displays the current combat information. *)
-let print_combat_status player enemies hand goods_value cards_played =
+(** [print_combat_status player enemies hand goods_value energy] displays the
+    current combat information and remaining energy. *)
+let print_combat_status player enemies hand goods_value energy =
   print_section "COMBAT STATUS";
   print_player_stats player goods_value;
   List.iter print_enemy enemies;
-  Printf.printf "\nCards played: %d\n" cards_played;
-  print_hand hand
+  Printf.printf "\nEnergy remaining: %d\n" energy;
+  print_hand hand;
+  print_endline ""
 
 (** [print_reward amount] displays a gold reward. *)
 let print_reward amount = Printf.printf "\nYou earned %d gold!\n" amount
