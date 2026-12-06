@@ -97,7 +97,7 @@ let init_enemies rng round =
      the pool. *)
   let diff_pool = enemy_pool.(difficulty) in
   let randval =
-    Random.State.int_in_range rng ~min:0 ~max:(Array.length diff_pool)
+    Random.State.int_in_range rng ~min:0 ~max:(Array.length diff_pool - 1)
   in
   let name, hp, atk, def, gd, count = pull_enemy difficulty randval round in
   let rec helper_init_enemy acc count =

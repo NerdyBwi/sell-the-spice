@@ -21,16 +21,14 @@ let print_player_stats player goods_value =
   Printf.printf "Gold: %d\n" (Player.get_gold player);
   Printf.printf "Goods value: %d\n" goods_value
 
-(** [print_enemy enemy] displays the enemy's current statistics and intent. *)
+(** [print_enemy enemy] displays the enemy's health, block, and intent. *)
 let print_enemy enemy =
   Printf.printf "\nEnemy: %s\n" (Enemies.get_name enemy);
-  Printf.printf "Health: %d/%d\n" (Enemies.get_hp enemy)
-    (Enemies.get_max_hp enemy);
-  Printf.printf "Damage: %d\n" (Enemies.get_atk enemy);
-  Printf.printf "Block: %d\n" (Enemies.get_block enemy);
+  Printf.printf "Health: %d/%d | Block: %d\n" (Enemies.get_hp enemy)
+    (Enemies.get_max_hp enemy) (Enemies.get_block enemy);
   Printf.printf "Intent: %s\n" (Enemies.intent_to_string enemy)
 
-(** [print_enemy_defeated enemy] displays a message when the enemy is defeated.
+(** [print_enemy_defeated enemy] displays a message when an enemy is defeated.
 *)
 let print_enemy_defeated enemy =
   Printf.printf "\n%s has been defeated! (0 HP)\n" (Enemies.get_name enemy)
@@ -58,76 +56,117 @@ let print_card index card =
     (string_of_keyword keyword)
     amount
 
+(** [construct_hand_string cards] creates a string that represents the cards
+    held by the player. An example is provided in a comment in the body of the
+    code, because OCamlformat is annoying. *)
 let construct_hand_string cards =
   (*==========================EXAMPLE===========================================
-|1) Attack val* |2) Debuff val  |3) Defend val  |4) Heal val    |5) Draw val    |
-|--- Cost val --|--- Cost val --|--- Cost val --|--- Cost val --|--- Cost val --|
-|Name Here      |Name Here      |Name Here      |Name Here      |Name Here      |
-|Name Line 2    |Name Line 2    |Name Line 2    |Name Line 2    |Name Line 2    |
+|Name Here        |Name Here       |Name Here       | Name Here      |Name Here       |
+|--- Cost val --- |--- Cost val ---|--- Cost val ---|--- Cost val ---|--- Cost val ---|
+|1 ) Attack val * |2 ) Debuff val  |3 ) Defend val  |4 ) Heal val    |5 ) Draw val    |
   ============================================================================
-  asterisk is for multi effect cards *)
+  asterisk is for multi effect cards
+  *)
+  let l_string l s =
+    (* takes a string and increases or decreases its length to l by padding it
+       with ' ' chars or taking a substring. *)
+    let len = String.length s in
+    if len > l then String.sub s 0 l
+    else if len < l then
+      let padding = String.make (l - len) ' ' in
+      s ^ padding
+    else s (* len = l *)
+  in
   let three_digit_str i =
     (* creates a 3 character long string out of any int, with spaces padded in
-       the back *)
-    if i > 99 then string_of_int (min i 999)
-    else if i > 9 then string_of_int i ^ " "
-    else if i >= 0 then string_of_int i ^ "  "
-    else if i > -10 then string_of_int i ^ " "
-    else string_of_int (max i (-99))
+       the back. caps at 999 or -99 *)
+    if i > 0 then min i 999 |> string_of_int |> l_string 3
+    else max i (-99) |> string_of_int |> l_string 3
   in
-
-  let length_string i s =
-    (* forces a string to be of length i *)
-    if String.length s <= i then
-      let padding = String.make (i - String.length s) ' ' in
-      s ^ padding
-    else String.sub s 0 i
+  let rec entry_range i1 i2 l =
+    (* returns the entries from i1 to i2 from l. if i1 > List.length l, then it
+       will return []. otherwise, it will [take] the things or something. fr. *)
+    match l with
+    | [] -> []
+    | h :: t ->
+        if i1 > 1 then entry_range (i1 - 1) (i2 - 1) t else List.take i2 l
   in
-
-  let rec construct_loop e_acc c_acc n_acc1 n_acc2 counter lst =
-    match lst with
-    | [] -> Printf.sprintf "%s\n%s\n%s\n%s" e_acc c_acc n_acc1 n_acc2
-    | card :: rest ->
-        let effects = Cards.get_card_effect card in
-        let e_acc' =
-          e_acc
-          ^
-          match effects with
-          | (eff, value) :: [] ->
-              (* one effect *)
-              string_of_int counter ^ ") " ^ string_of_keyword eff ^ " "
-              ^ three_digit_str value ^ "  |"
-          | (eff1, value1) :: rest ->
-              (* multiple effects *)
-              string_of_int counter ^ ") " ^ string_of_keyword eff1 ^ " "
-              ^ three_digit_str value1 ^ "* |"
-          | [] -> failwith "Card has no effect"
-        in
-        let c_acc' =
-          c_acc
-          ^ Printf.sprintf "--- Cost %s --|"
-              (card |> Cards.get_card_energy |> three_digit_str)
-        in
-        let card_name_str = String.trim (Cards.get_card_name card) in
-        let name_len = String.length card_name_str in
-        if name_len > 15 then
-          let name_line1 = String.sub card_name_str 0 15 in
-          let name_line2 =
-            String.sub card_name_str 16 (min (name_len - 15) 15)
-            |> length_string 15
+  let keyword_length_str k =
+    let s = string_of_keyword k in
+    let longest_keyword = String.length "Attack" in
+    l_string longest_keyword s
+  in
+  (* variable that controls how many cards can be displayed in a row *)
+  let cards_per_row = 7 in
+  let rec construct_loop e_acc c_acc n_acc1 n_acc2 counter init_c lst =
+    if counter - init_c >= cards_per_row then
+      Printf.sprintf "%s\n%s\n%s\n%s" n_acc1 n_acc2 c_acc e_acc
+    else
+      match lst with
+      | [] -> Printf.sprintf "%s\n%s\n%s\n%s" n_acc1 n_acc2 c_acc e_acc
+      | card :: rest ->
+          let effects = Cards.get_card_effect card in
+          let e_acc' =
+            e_acc
+            ^
+            match effects with
+            | (eff, value) :: [] ->
+                (* one effect *)
+                l_string 2 (string_of_int counter)
+                ^ ") " ^ keyword_length_str eff ^ " " ^ three_digit_str value
+                ^ "  |"
+            | (eff1, value1) :: rest ->
+                (* multiple effects *)
+                l_string 2 (string_of_int counter)
+                ^ ") " ^ keyword_length_str eff1 ^ " " ^ three_digit_str value1
+                ^ "* |"
+            | [] -> failwith "Card has no effect"
           in
-          let n_acc1' = n_acc1 ^ name_line1 ^ "|" in
-          let n_acc2' = n_acc2 ^ name_line2 ^ "|" in
-          construct_loop e_acc' c_acc' n_acc1' n_acc2' (counter + 1) rest
-        else (* name can fit on the first line *)
-          let name_line1 =
-            String.sub card_name_str 0 name_len |> length_string 15
+          let c_acc' =
+            c_acc
+            ^ Printf.sprintf "--- Cost %s ---|"
+                (card |> Cards.get_card_energy |> three_digit_str)
           in
-          let n_acc1' = n_acc1 ^ name_line1 ^ "|" in
-          let n_acc2' = n_acc2 ^ "               |" in
-          construct_loop e_acc' c_acc' n_acc1' n_acc2' (counter + 1) rest
+          let card_name_str = String.trim (Cards.get_card_name card) in
+          let name_len = String.length card_name_str in
+          if name_len > 16 then
+            let name_line1 = String.sub card_name_str 0 16 in
+            let name_line2 =
+              String.sub card_name_str 16 (min (name_len - 16) 16)
+              |> l_string 16
+            in
+            let n_acc1' = n_acc1 ^ name_line1 ^ "|" in
+            let n_acc2' = n_acc2 ^ name_line2 ^ "|" in
+            construct_loop e_acc' c_acc' n_acc1' n_acc2' (counter + 1) init_c
+              rest
+          else (* name can fit on the first line *)
+            let name_line1 =
+              String.sub card_name_str 0 name_len |> l_string 16
+            in
+            let n_acc1' = n_acc1 ^ name_line1 ^ "|" in
+            let n_acc2' = n_acc2 ^ "                |" in
+            construct_loop e_acc' c_acc' n_acc1' n_acc2' (counter + 1) init_c
+              rest
   in
-  construct_loop "|" "|" "|" "|" 1 cards
+  let rec row_helper i counter acc =
+    let input_cards = entry_range counter (counter + cards_per_row) cards in
+    if i <= 1 then
+      acc ^ "\n" ^ construct_loop "|" "|" "|" "|" counter counter input_cards
+    else
+      (* pull out the first [row] cards for processing i guess *)
+      acc ^ "\n" ^ construct_loop "|" "|" "|" "|" counter counter input_cards
+      |> row_helper (i - 1) (counter + cards_per_row)
+  in
+  let initial =
+    let temp = List.length cards in
+    if temp mod cards_per_row > 0 then (temp / cards_per_row) + 1
+    else temp / cards_per_row
+  in
+  (* debugging prints lol *)
+  (* initial |> string_of_int |> ( ^ ) "initial is: " |> print_endline; cards |>
+     List.length |> string_of_int |> ( ^ ) "cards length is: " |>
+     print_endline; *)
+  row_helper initial 1 ""
 
 (** [print_hand hand] displays the cards currently available to the player. *)
 let print_hand hand =
@@ -136,22 +175,21 @@ let print_hand hand =
   | [] -> print_endline "No cards in hand."
   | cards -> print_endline (construct_hand_string cards)
 
-(** [print_card_details card] displays the full details of a selected card. *)
+(** [print_card_details card] displays the name and numerical attributes of a
+    selected card. *)
 let print_card_details card =
-  print_section "CARD DETAILS";
+  print_section "CARD INFO";
   Printf.printf "Name: %s\n" (Cards.get_card_name card);
-  Printf.printf "Energy cost: %d\n" (Cards.get_card_energy card);
-  print_endline "Effects:";
+  print_endline "Attributes:";
   List.iter
     (fun (keyword, amount) ->
-      Printf.printf "- %s %d\n" (string_of_keyword keyword) amount)
+      Printf.printf "- %s: %d\n" (string_of_keyword keyword) amount)
     (Cards.get_card_effect card)
 
 (** [print_shop player items] displays the available shop items. Each item
     contains its name, buying price, and selling price. *)
 let print_shop player items =
-  print_section "SHOP";
-  Printf.printf "Gold: %d\n" (Player.get_gold player);
+  print_section "SHOP STATUS";
   print_endline "\nAvailable items:";
   match items with
   | [] -> print_endline "No items available."
@@ -190,11 +228,11 @@ let print_shop_inventory player =
 
 (** [print_shop_menu mode item_count] displays the current shop mode and
     available choices. *)
-let print_shop_menu mode item_count =
+let print_shop_menu mode _item_count =
   print_endline ("\nCurrent mode: " ^ mode);
-  Printf.printf "\n%d. Switch to %s\n" (item_count + 1)
-    (if mode = "Buying" then "Selling" else "Buying");
-  Printf.printf "%d. Leave shop\n" (item_count + 2);
+  print_endline "Choose 1-6 to buy an item.";
+  print_endline "7. Switch to Selling";
+  print_endline "0. Exit Shop/Sell";
   print_endline "\nEnter your choice:"
 
 (** [print_buy_menu items] displays the available items and their prices. Each
@@ -211,19 +249,30 @@ let print_buy_menu items =
   print_endline "\n0. Back";
   print_endline "\nChoose an item to view its details:"
 
-(** [print_sell_menu items] displays the goods available for selling. Each item
-    is represented by its name and selling price. *)
-let print_sell_menu items =
+(** [print_sell_menu items current_page total_pages player] displays the goods
+    available for selling, their selling prices, the player's current gold, and
+    the current page number. *)
+let print_sell_menu items current_page total_pages player =
   print_section "SELL GOODS";
+  Printf.printf "Gold: %d\n" (Player.get_gold player);
+  print_endline "";
+  print_endline "Goods:";
   (match items with
-  | [] -> print_endline "You have no goods to sell."
+  | [] -> print_endline "You have no goods on this page."
   | items ->
       List.iteri
         (fun i (name, price) ->
-          Printf.printf "%d. %s - %d gold\n" (i + 1) name price)
+          Printf.printf "%d. %s - %d gold each\n" (i + 1) name price)
         items);
-  print_endline "\n0. Back";
-  print_endline "\nChoose a good to sell:"
+  print_endline "";
+  Printf.printf "Page %d/%d\n\n" current_page total_pages;
+  print_endline "Current mode: Selling";
+  print_endline "Choose 1-6 to sell a good.";
+  print_endline "7. Switch to Buying";
+  print_endline "8. Next page";
+  print_endline "9. Previous page";
+  print_endline "0. Exit Shop/Sell";
+  print_endline "\nEnter your choice:"
 
 (** [print_card_purchase_options ()] displays the purchase and back options. *)
 let print_card_purchase_options () =
@@ -234,14 +283,16 @@ let print_card_purchase_options () =
 (** [print_shop_message message] displays a shop transaction message. *)
 let print_shop_message message = Printf.printf "\n%s\n" message
 
-(** [print_combat_status player enemies hand goods_value cards_played
-     max_cards_per_turn] displays the current combat information. *)
-let print_combat_status player enemies hand goods_value cards_played =
+(** [print_combat_status player enemies hand goods_value energy turn] displays
+    the current combat information, remaining energy, and turn number. *)
+let print_combat_status player enemies hand goods_value energy turn =
   print_section "COMBAT STATUS";
   print_player_stats player goods_value;
   List.iter print_enemy enemies;
-  Printf.printf "\nCards played: %d\n" cards_played;
-  print_hand hand
+  Printf.printf "\nEnergy remaining: %d" energy;
+  Printf.printf "\nTurn: %d\n" turn;
+  print_hand hand;
+  print_endline ""
 
 (** [print_reward amount] displays a gold reward. *)
 let print_reward amount = Printf.printf "\nYou earned %d gold!\n" amount
@@ -252,12 +303,14 @@ let print_message message = print_endline message
 (** [print_selling_phase goods_value] displays the value of the goods held. *)
 let print_selling_phase goods_value =
   print_section "FINAL SELLING PHASE";
+  print_endline "";
   Printf.printf "Your goods are worth %d gold.\n" goods_value;
   print_endline "Goods have not been sold."
 
 (** [print_final_report player score] displays the final report. *)
 let print_final_report player score =
   print_section "FINAL REPORT";
+  print_endline "";
   if Player.check_alive player then print_endline "The demo is complete!"
   else print_endline "You were defeated!";
   Printf.printf "\nFinal health: %d/%d\n" (Player.get_hp player)

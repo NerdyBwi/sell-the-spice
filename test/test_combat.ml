@@ -62,7 +62,7 @@ let test_end_turn _ =
   let combat =
     Combat.init_combat (make_rng ()) (make_player ()) [ make_enemy () ]
   in
-  Combat.end_turn (make_rng ()) combat;
+  Combat._end_turn (make_rng ()) combat;
   assert_bool "Combat should still be active with living player and enemy"
     (not (Combat.is_over combat))
 
@@ -72,7 +72,7 @@ let test_play_card _ =
   let card = Cards.generate_card Cards.Common rng in
   let () = Result.get_ok (Player.add_card card player) in
   let combat = Combat.init_combat rng player [ make_enemy () ] in
-  let result = Combat.select_and_play_card rng 1 combat in
+  let result = Combat._select_and_play_card rng 1 combat in
   match result with
   | Ok () ->
       assert_bool "Combat should remain active" (not (Combat.is_over combat))
@@ -98,7 +98,7 @@ let test_energy_with_spice _ =
     Combat.init_combat (make_rng ()) (spice_player ()) [ make_enemy () ]
   in
   assert_equal ~printer:string_of_int 4 (Combat.get_energy combat);
-  Combat.end_turn (make_rng ()) combat;
+  Combat._end_turn (make_rng ()) combat;
   assert_equal ~printer:string_of_int 4 (Combat.get_energy combat)
 
 let suite =
