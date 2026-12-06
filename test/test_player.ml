@@ -22,11 +22,11 @@ let good name =
   | Some g -> g
   | None -> failwith ("test setup: no good named " ^ name)
 
-let saffron = good "Saffron" (* price 30, value 42 *)
-let salt = good "Salt" (* price 2, value 3 *)
-let pepper = good "Black Pepper" (* price 5, value 6 *)
-let clove = good "Clove" (* price 10, value 13 *)
-let vanilla = good "Vanilla" (* price 22, value 30 *)
+let saffron = good "Saffron" (* price 40, value 24, +2 atk, +15 HP *)
+let salt = good "Salt" (* price 5, value 6 *)
+let pepper = good "Black Pepper" (* price 10, value 12 *)
+let clove = good "Clove" (* price 25, value 30 *)
+let vanilla = good "Vanilla" (* price 40, value 48 *)
 
 (* A fresh player: 100 hp, 10 atk, 50 gold, 5 deck slots, 3 goods slots. *)
 let fresh () = Player.init_player "Tester" 100 10 50 5 3
@@ -227,20 +227,24 @@ let sell_tests =
       let p = fresh () in
       add p saffron 3;
       ok (Player.sell_good_amount saffron 1.0 2 p);
-      assert_equal ~printer:pint (50 + (2 * 30)) (Player.get_gold p);
+      assert_equal ~printer:pint
+        (50 + (2 * Goods.price saffron))
+        (Player.get_gold p);
       assert_equal ~printer:pint 1 (count p saffron) );
     ( "sell_good_amount at 0.5 rounds down" >:: fun _ ->
       let p = fresh () in
-      add p pepper 3;
+      add p salt 3;
       (* 3 * 5 * 0.5 = 7.5 -> 7 *)
-      ok (Player.sell_good_amount pepper 0.5 3 p);
+      ok (Player.sell_good_amount salt 0.5 3 p);
       assert_equal ~printer:pint 57 (Player.get_gold p);
-      assert_equal ~printer:pint 0 (count p pepper) );
+      assert_equal ~printer:pint 0 (count p salt) );
     ( "sell_good sells the whole stack for gold" >:: fun _ ->
       let p = fresh () in
       add p saffron 3;
       ok (Player.sell_good saffron 1.0 p);
-      assert_equal ~printer:pint (50 + (3 * 30)) (Player.get_gold p);
+      assert_equal ~printer:pint
+        (50 + (3 * Goods.price saffron))
+        (Player.get_gold p);
       assert_equal ~printer:pint 0 (count p saffron) );
     ( "selling a good not held changes nothing" >:: fun _ ->
       let p = fresh () in

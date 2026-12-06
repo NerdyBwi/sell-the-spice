@@ -7,5 +7,6 @@
   test_combat
   test_drawcards
   test_display
-  test_game)
+  test_game
+  test_shop)
  (libraries SpiceLib ounit2 unix))

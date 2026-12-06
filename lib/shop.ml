@@ -33,6 +33,12 @@ type state = {
 let create_slot slot_item buy sell =
   Some { item = slot_item; buy_price = buy; sell_price = sell }
 
+let sell_rate = 0.8
+
+let sell_price good =
+  let rate_price = int_of_float (float_of_int (Goods.price good) *. sell_rate) in
+  min rate_price (Goods.value good)
+
 (** Takes in rng seed to generate shop *)
 let init_shop seed player_data =
   let card1 = create_slot (Cards Cards.(generate_card Common seed)) 10 0 in
@@ -43,7 +49,7 @@ let init_shop seed player_data =
   let convert_goods =
     List.map
       (fun good ->
-        create_slot (Goods good) (Goods.price good) (Goods.value good))
+        create_slot (Goods good) (Goods.price good) (sell_price good))
       goods_list
   in
 

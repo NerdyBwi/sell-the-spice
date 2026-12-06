@@ -33,8 +33,8 @@ let salt =
   {
     name = "Salt";
     description = "Cheap and everywhere, but it adds up.";
-    price = 2;
-    value = 3;
+    price = 5;
+    value = 6;
     atk_bonus = 0;
     hp_bonus = 0;
     energy_bonus = 0;
@@ -45,8 +45,8 @@ let pepper =
   {
     name = "Black Pepper";
     description = "A sailor's staple. Sells steadily.";
-    price = 5;
-    value = 6;
+    price = 10;
+    value = 12;
     atk_bonus = 0;
     hp_bonus = 0;
     energy_bonus = 0;
@@ -57,8 +57,8 @@ let turmeric =
   {
     name = "Turmeric";
     description = "Golden powder that stains everything.";
-    price = 6;
-    value = 8;
+    price = 15;
+    value = 18;
     atk_bonus = 0;
     hp_bonus = 0;
     energy_bonus = 0;
@@ -69,33 +69,21 @@ let cinnamon =
   {
     name = "Cinnamon";
     description = "Curled bark with a sweet, warm smell.";
-    price = 8;
-    value = 10;
+    price = 20;
+    value = 24;
     atk_bonus = 0;
     hp_bonus = 0;
     energy_bonus = 0;
     rarity = Common;
   }
 
-let clove =
-  {
-    name = "Clove";
-    description = "Tiny dried buds with a sharp bite.";
-    price = 10;
-    value = 13;
-    atk_bonus = 0;
-    hp_bonus = 0;
-    energy_bonus = 0;
-    rarity = Uncommon;
-  }
-
 let nutmeg =
   {
     name = "Nutmeg";
     description = "Once worth more than its weight in gold.";
-    price = 12;
-    value = 15;
-    atk_bonus = 0;
+    price = 20;
+    value = 16;
+    atk_bonus = 1;
     hp_bonus = 0;
     energy_bonus = 0;
     rarity = Uncommon;
@@ -105,8 +93,20 @@ let cardamom =
   {
     name = "Cardamom";
     description = "Green pods prized by every merchant.";
-    price = 15;
-    value = 20;
+    price = 20;
+    value = 16;
+    atk_bonus = 0;
+    hp_bonus = 15;
+    energy_bonus = 0;
+    rarity = Uncommon;
+  }
+
+let clove =
+  {
+    name = "Clove";
+    description = "Tiny dried buds with a sharp bite.";
+    price = 25;
+    value = 30;
     atk_bonus = 0;
     hp_bonus = 0;
     energy_bonus = 0;
@@ -117,10 +117,10 @@ let star_anise =
   {
     name = "Star Anise";
     description = "Pretty to look at. Buyers are fickle.";
-    price = 18;
-    value = 22;
-    atk_bonus = 0;
-    hp_bonus = 0;
+    price = 25;
+    value = 20;
+    atk_bonus = 1;
+    hp_bonus = 5;
     energy_bonus = 0;
     rarity = Uncommon;
   }
@@ -129,8 +129,8 @@ let vanilla =
   {
     name = "Vanilla";
     description = "Slow to grow and hard to come by.";
-    price = 22;
-    value = 30;
+    price = 40;
+    value = 48;
     atk_bonus = 0;
     hp_bonus = 0;
     energy_bonus = 0;
@@ -140,11 +140,11 @@ let vanilla =
 let saffron =
   {
     name = "Saffron";
-    description = "Red threads picked by hand. Worth a fortune.";
-    price = 30;
-    value = 42;
-    atk_bonus = 0;
-    hp_bonus = 0;
+    description = "Red threads picked by hand. Said to steady a fighter's hand.";
+    price = 40;
+    value = 24;
+    atk_bonus = 2;
+    hp_bonus = 15;
     energy_bonus = 0;
     rarity = Rare;
   }
@@ -152,7 +152,8 @@ let saffron =
 let spice =
   {
     name = "Spice";
-    description = "The legendary blend. Every merchant wants it; few have seen it.";
+    description =
+      "The legendary blend. Every merchant wants it; few have seen it.";
     price = 75;
     value = 0;
     atk_bonus = 0;
@@ -167,9 +168,9 @@ let all =
     pepper;
     turmeric;
     cinnamon;
-    clove;
     nutmeg;
     cardamom;
+    clove;
     star_anise;
     vanilla;
     saffron;
@@ -215,7 +216,9 @@ let random_selection rng n =
       if i >= count then []
       else
         let g =
-          match List.find_map take [ slot_rarity i; Uncommon; Rare; Common ] with
+          match
+            List.find_map take [ slot_rarity i; Uncommon; Rare; Common ]
+          with
           | Some g -> g
           | None -> assert false (* impossible: count <= List.length all *)
         in

@@ -13,7 +13,8 @@ type rarity =
   | Common
   | Uncommon
   | Rare
-(** How rare a good is. Rarer goods are meant to appear less often in shops. *)
+      (** How rare a good is. Rarer goods are meant to appear less often in
+          shops. *)
 
 val name : t -> string
 (** [name g] is the display name of [g], e.g. ["Saffron"]. Names are unique
@@ -51,7 +52,7 @@ val inventory_value : (t * int) array -> int
 val to_string : t -> string
 (** [to_string g] is a one-line summary of [g] for menus, giving its name, price
     and description, e.g.
-    ["Saffron (30 gold): Red threads picked by hand. Worth a fortune."]. *)
+    ["Clove (25 gold): Tiny dried buds with a sharp bite."]. *)
 
 val atk_bonus : t -> int
 (** [atk_bonus g] is the attack one [g] adds while held. Never negative. *)
