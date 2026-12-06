@@ -14,6 +14,7 @@ type t = {
   value : int;
   atk_bonus : int;
   hp_bonus : int;
+  energy_bonus : int;
   rarity : rarity;
 }
 
@@ -23,6 +24,7 @@ let price g = g.price
 let value g = g.value
 let atk_bonus g = g.atk_bonus
 let hp_bonus g = g.hp_bonus
+let energy_bonus g = g.energy_bonus
 let rarity g = g.rarity
 
 (* ---------- Catalog, cheapest first ---------- *)
@@ -35,6 +37,7 @@ let salt =
     value = 3;
     atk_bonus = 0;
     hp_bonus = 0;
+    energy_bonus = 0;
     rarity = Common;
   }
 
@@ -46,6 +49,7 @@ let pepper =
     value = 6;
     atk_bonus = 0;
     hp_bonus = 0;
+    energy_bonus = 0;
     rarity = Common;
   }
 
@@ -57,6 +61,7 @@ let turmeric =
     value = 8;
     atk_bonus = 0;
     hp_bonus = 0;
+    energy_bonus = 0;
     rarity = Common;
   }
 
@@ -68,6 +73,7 @@ let cinnamon =
     value = 10;
     atk_bonus = 0;
     hp_bonus = 0;
+    energy_bonus = 0;
     rarity = Common;
   }
 
@@ -79,6 +85,7 @@ let clove =
     value = 13;
     atk_bonus = 0;
     hp_bonus = 0;
+    energy_bonus = 0;
     rarity = Uncommon;
   }
 
@@ -90,6 +97,7 @@ let nutmeg =
     value = 15;
     atk_bonus = 0;
     hp_bonus = 0;
+    energy_bonus = 0;
     rarity = Uncommon;
   }
 
@@ -101,6 +109,7 @@ let cardamom =
     value = 20;
     atk_bonus = 0;
     hp_bonus = 0;
+    energy_bonus = 0;
     rarity = Uncommon;
   }
 
@@ -112,6 +121,7 @@ let star_anise =
     value = 22;
     atk_bonus = 0;
     hp_bonus = 0;
+    energy_bonus = 0;
     rarity = Uncommon;
   }
 
@@ -123,6 +133,7 @@ let vanilla =
     value = 30;
     atk_bonus = 0;
     hp_bonus = 0;
+    energy_bonus = 0;
     rarity = Rare;
   }
 
@@ -134,6 +145,19 @@ let saffron =
     value = 42;
     atk_bonus = 0;
     hp_bonus = 0;
+    energy_bonus = 0;
+    rarity = Rare;
+  }
+
+let spice =
+  {
+    name = "Spice";
+    description = "The legendary blend. Every merchant wants it; few have seen it.";
+    price = 75;
+    value = 0;
+    atk_bonus = 0;
+    hp_bonus = 0;
+    energy_bonus = 1;
     rarity = Rare;
   }
 
@@ -149,6 +173,7 @@ let all =
     star_anise;
     vanilla;
     saffron;
+    spice;
   ]
 
 (* ---------- Operations ---------- *)
@@ -206,5 +231,10 @@ let inventory_bonuses inv =
     (fun (atk, hp) (g, count) ->
       (atk + (g.atk_bonus * count), hp + (g.hp_bonus * count)))
     (0, 0) inv
+
+let inventory_energy inv =
+  Array.fold_left
+    (fun best (g, count) -> if count > 0 then max best g.energy_bonus else best)
+    0 inv
 
 let to_string g = Printf.sprintf "%s (%d gold): %s" g.name g.price g.description

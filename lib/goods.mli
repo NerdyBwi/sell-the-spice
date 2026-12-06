@@ -1,6 +1,6 @@
 (** Goods are trade items (spices) that the player buys in shops and holds in
     their inventory. Goods count towards the final score, while also sometimes
-    providing flat attack, or hp bonuses.
+    providing flat attack, hp, or energy bonuses.
 
     A value of type [t] is one {e kind} of good (for example: Saffron), not a
     single item. Quantities are tracked by [Player]. Two goods are equal under
@@ -59,6 +59,11 @@ val atk_bonus : t -> int
 val hp_bonus : t -> int
 (** [hp_bonus g] is the max HP one [g] adds while held. Never negative. *)
 
+val energy_bonus : t -> int
+(** [energy_bonus g] is the extra energy per combat turn that holding [g] gives.
+    Never negative. Unlike the other bonuses it does not stack: see
+    [inventory_energy]. *)
+
 val rarity : t -> rarity
 (** [rarity g] is how rare [g] is. *)
 
@@ -67,3 +72,9 @@ val inventory_bonuses : (t * int) array -> int * int
     [atk_bonus g * count] and [hp] the sum of [hp_bonus g * count] over every
     [(g, count)] in [inv]; [(0, 0)] for an empty array. Takes the shape that
     [Player.get_goods] returns. *)
+
+val inventory_energy : (t * int) array -> int
+(** [inventory_energy inv] is the largest [energy_bonus g] over every
+    [(g, count)] in [inv] with [count > 0], or [0] if there is none. It is the
+    largest, not the sum, so holding several energy goods gives no more than
+    holding the best one. Takes the shape that [Player.get_goods] returns. *)

@@ -121,6 +121,9 @@ let add_gold num player =
 let get_atk player =
   player.atk + fst (Goods.inventory_bonuses (get_goods player))
 
+(** Retrieves the extra energy per combat turn that the player's goods give. *)
+let get_energy_bonus player = Goods.inventory_energy (get_goods player)
+
 (** [add_atk num player] adds that number of atk to the player's atk stat. Works
     with negative integers. Does not allow a modification that would result in a
     negative atk balance. *)

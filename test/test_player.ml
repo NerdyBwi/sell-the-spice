@@ -350,6 +350,12 @@ let bonus_tests =
       ok (Player.add_hp 1000 p);
       ignore (Player.remove_good saffron p);
       assert_bool "hp above max" (Player.get_hp p <= Player.get_max_hp p) );
+    ( "no goods means no energy bonus" >:: fun _ ->
+      assert_equal ~printer:pint 0 (Player.get_energy_bonus (fresh ())) );
+    ( "holding Spice gives +1 energy" >:: fun _ ->
+      let p = fresh () in
+      add p (good "Spice") 1;
+      assert_equal ~printer:pint 1 (Player.get_energy_bonus p) );
   ]
 
 let () =
