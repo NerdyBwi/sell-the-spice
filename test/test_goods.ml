@@ -88,9 +88,10 @@ let inventory_value_tests =
         (3 * Goods.value saffron)
         (Goods.inventory_value [| (saffron, 3) |]) );
     ( "sums several entries" >:: fun _ ->
-      (* Salt is worth 3, Vanilla 30: 5*3 + 2*30 = 75 *)
-      assert_equal ~printer:pint 75
-        (Goods.inventory_value [| (find "Salt", 5); (find "Vanilla", 2) |]) );
+      let salt = find "Salt" and vanilla = find "Vanilla" in
+      assert_equal ~printer:pint
+        ((5 * Goods.value salt) + (2 * Goods.value vanilla))
+        (Goods.inventory_value [| (salt, 5); (vanilla, 2) |]) );
     ( "zero count adds nothing" >:: fun _ ->
       assert_equal ~printer:pint 0
         (Goods.inventory_value [| (find "Clove", 0) |]) );

@@ -34,6 +34,16 @@ type state = {
 (** a preliminary state holding the 
 information about the current shop, player state, and status of the current shop*)
 
+val sell_rate : float
+(** [sell_rate] is the fraction of a good's buy price that the shop pays when
+    the player sells it back: [0.8]. *)
+
+val sell_price : Goods.t -> int
+(** [sell_price g] is the gold the shop pays for one [g]: [Goods.price g] times
+    [sell_rate], rounded down, but never more than [Goods.value g]. So selling
+    always pays less than buying, and a good worth nothing at the end of the
+    game (like Spice) sells for nothing. *)
+
 val init_shop : Random.State.t -> Player.t -> state
 (** Takes in rng seed to generate shop *)
 

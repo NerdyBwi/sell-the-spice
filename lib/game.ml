@@ -101,7 +101,7 @@ let loop_shop rng title player =
             List.map
               (fun (_, (good, count)) ->
                 ( Printf.sprintf "%s x%d" (Goods.name good) count,
-                  Goods.value good ))
+                  Shop.sell_price good ))
               page_goods
           in
           Display.print_sell_menu sell_items (current_page + 1) page_count
@@ -120,7 +120,7 @@ let loop_shop rng title player =
                     | Error error -> error
                     | Ok () -> (
                         match
-                          Player.add_gold (Goods.value good)
+                          Player.add_gold (Shop.sell_price good)
                             shop_state.Shop.player
                         with
                         | Ok () -> "Sold one " ^ Goods.name good ^ "."
