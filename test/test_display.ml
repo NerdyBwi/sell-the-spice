@@ -68,7 +68,7 @@ let test_print_hand_empty _ =
 let test_print_combat_status_leaves_blank_line_after_hand _ =
   let output =
     capture_output (fun () ->
-        Display.print_combat_status (make_player ()) [] [] 0 0)
+        Display.print_combat_status (make_player ()) [] [] 0 0 1)
   in
   assert_bool "ends with a blank line after the hand"
     (Filename.check_suffix output "No cards in hand.\n\n")
