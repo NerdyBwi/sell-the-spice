@@ -6,19 +6,7 @@ Sell the Spice is played in the terminal. It needs:
 - dune 3.24 or newer
 - OUnit2 (only to run the tests)
 
-## 1. Set up OCaml
-
-If you have already followed the CS 3110 install instructions, your OCaml switch is ready, so skip to step 2.
-
-Otherwise, [install opam](https://opam.ocaml.org/doc/Install.html), then create a switch for the game:
-
-```bash
-opam init
-opam switch create sell-the-spice 5.3.0
-eval $(opam env)
-```
-
-## 2. Get the code
+## 1. Get the code
 
 Unzip the submitted code, or clone the repository:
 
@@ -29,7 +17,7 @@ cd sell-the-spice
 
 All the commands below run from this folder.
 
-## 3. Install the dependencies
+## 2. Install the dependencies
 
 ```bash
 opam install . --deps-only --with-test
@@ -41,13 +29,13 @@ This installs dune and OUnit2 from the project's opam file. Installing them by n
 opam install dune ounit2
 ```
 
-## 4. Build
+## 3. Build
 
 ```bash
 dune build
 ```
 
-## 5. Play
+## 4. Play
 
 ```bash
 dune exec bin/main.exe
@@ -61,7 +49,7 @@ dune exec bin/main.exe -- 42
 
 The seed is printed when the game starts, so you can replay the same run later. During the game, type the number of a menu option and press Enter.
 
-## 6. Run the tests
+## 5. Run the tests
 
 ```bash
 dune test
