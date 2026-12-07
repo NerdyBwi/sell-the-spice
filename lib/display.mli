@@ -17,15 +17,22 @@ val print_enemy_defeated : Enemies.t -> unit
 (** [print_enemy_defeated enemy] displays a message when the enemy is defeated.
 *)
 
+val construct_hand_string : Cards.t list -> string
+(** [construct_hand_string cards] creates a string that represents the cards
+    held by the player. An example is provided in a comment in the body of the
+    code, because OCamlformat is annoying. *)
+
 val print_hand : Cards.t list -> unit
 (** [print_hand hand] displays the cards currently available to the player. *)
 
 val print_card_details : Cards.t -> unit
 (** [print_card_details card] displays the full details of a selected card. *)
 
-val print_shop : Player.t -> (string * int * int) list -> unit
-(** [print_shop player items] displays available shop items, their quantities,
-    and their unit prices. *)
+val print_shop :
+  Player.t -> (string * int * int * (int * string list) option) list -> unit
+(** [print_shop player items] displays available shop items, each as a block:
+    its number and name, then (for a good, given as [Some (score, effects)]) its
+    score and any stat changes, then its buying and selling prices. *)
 
 val print_shop_inventory : Player.t -> unit
 (** [print_shop_inventory player] displays the player's cards and goods. *)
@@ -37,17 +44,18 @@ val print_shop_menu : string -> int -> unit
 val print_buy_menu : (string * int) list -> unit
 (** [print_buy_menu items] displays available items and their buying prices. *)
 
-val print_sell_menu : (string * int) list -> unit
-(** [print_sell_menu items] displays available goods and their selling prices.
-*)
+val print_sell_menu : (string * int) list -> int -> int -> Player.t -> unit
+(** [print_sell_menu items current_page total_pages player] displays the goods
+    available for selling, their selling prices, the player's current gold, and
+    the current page number. *)
 
 val print_shop_message : string -> unit
 (** [print_shop_message message] displays a shop transaction message. *)
 
 val print_combat_status :
   Player.t -> Enemies.t list -> Cards.t list -> int -> int -> int -> unit
-(** [print_combat_status player enemies hand goods_value cards_played
-     max_cards_per_turn] displays the current combat information. *)
+(** [print_combat_status player enemies hand goods_value energy turn] displays
+    the current combat information, remaining energy, and turn number. *)
 
 val print_reward : int -> unit
 (** [print_reward amount] displays a gold reward. *)

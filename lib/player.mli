@@ -52,6 +52,10 @@ val add_gold : int -> t -> (unit, string) result
 val get_atk : t -> int
 (** Retrieves the attack stat of a player. *)
 
+val get_energy_bonus : t -> int
+(** [get_energy_bonus player] is the extra energy per combat turn that
+    [player]'s goods give, as computed by [Goods.inventory_energy]. *)
+
 val add_atk : int -> t -> (unit, string) result
 (** [add_atk num player] adds that number of atk to the player's atk stat. Works
     with negative integer inputs for subtraction. Does not allow a modification

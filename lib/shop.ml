@@ -241,7 +241,7 @@ let run_shop shop_instance input_option =
   | Some input -> (
       match get_selected shop_instance with
       | None ->
-          if input > 0 && input < 7 then (
+          if input >= 1 && input =< 6 then (
             shop_instance.selected <- input_option;
             (shop_instance, Complete))
           else if input = 7 then (

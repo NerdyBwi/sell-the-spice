@@ -22,11 +22,11 @@ let good name =
   | Some g -> g
   | None -> failwith ("test setup: no good named " ^ name)
 
-let saffron = good "Saffron" (* price 30, value 42 *)
-let salt = good "Salt" (* price 2, value 3 *)
-let pepper = good "Black Pepper" (* price 5, value 6 *)
-let clove = good "Clove" (* price 10, value 13 *)
-let vanilla = good "Vanilla" (* price 22, value 30 *)
+let saffron = good "Saffron" (* price 40, value 24, +2 atk, +15 HP *)
+let salt = good "Salt" (* price 5, value 6 *)
+let pepper = good "Black Pepper" (* price 10, value 12 *)
+let clove = good "Clove" (* price 25, value 30 *)
+let vanilla = good "Vanilla" (* price 40, value 48 *)
 
 (* A fresh player: 100 hp, 10 atk, 50 gold, 5 deck slots, 3 goods slots. *)
 let fresh () = Player.init_player "Tester" 100 10 50 5 3
@@ -227,20 +227,24 @@ let sell_tests =
       let p = fresh () in
       add p saffron 3;
       ok (Player.sell_good_amount saffron 1.0 2 p);
-      assert_equal ~printer:pint (50 + (2 * 30)) (Player.get_gold p);
+      assert_equal ~printer:pint
+        (50 + (2 * Goods.price saffron))
+        (Player.get_gold p);
       assert_equal ~printer:pint 1 (count p saffron) );
     ( "sell_good_amount at 0.5 rounds down" >:: fun _ ->
       let p = fresh () in
-      add p pepper 3;
+      add p salt 3;
       (* 3 * 5 * 0.5 = 7.5 -> 7 *)
-      ok (Player.sell_good_amount pepper 0.5 3 p);
+      ok (Player.sell_good_amount salt 0.5 3 p);
       assert_equal ~printer:pint 57 (Player.get_gold p);
-      assert_equal ~printer:pint 0 (count p pepper) );
+      assert_equal ~printer:pint 0 (count p salt) );
     ( "sell_good sells the whole stack for gold" >:: fun _ ->
       let p = fresh () in
       add p saffron 3;
       ok (Player.sell_good saffron 1.0 p);
-      assert_equal ~printer:pint (50 + (3 * 30)) (Player.get_gold p);
+      assert_equal ~printer:pint
+        (50 + (3 * Goods.price saffron))
+        (Player.get_gold p);
       assert_equal ~printer:pint 0 (count p saffron) );
     ( "selling a good not held changes nothing" >:: fun _ ->
       let p = fresh () in
@@ -317,13 +321,50 @@ let score_tests =
       let p = fresh () in
       add p salt 5;
       add p vanilla 2;
-      (* 5 * 3 + 2 * 30 = 75 *)
-      assert_equal ~printer:pint 75 (Goods.inventory_value (Player.get_goods p))
-    );
+      assert_equal ~printer:pint
+        ((5 * Goods.value salt) + (2 * Goods.value vanilla))
+        (Goods.inventory_value (Player.get_goods p)) );
+  ]
+
+(* ---------- Goods bonuses applied to the player ---------- *)
+
+let bonus_tests =
+  [
+    ( "attack includes goods' attack bonuses" >:: fun _ ->
+      let p = fresh () in
+      add p saffron 2;
+      assert_equal ~printer:pint
+        (10 + (2 * Goods.atk_bonus saffron))
+        (Player.get_atk p) );
+    ( "max HP includes goods' HP bonuses" >:: fun _ ->
+      let p = fresh () in
+      add p saffron 2;
+      assert_equal ~printer:pint
+        (100 + (2 * Goods.hp_bonus saffron))
+        (Player.get_max_hp p) );
+    ( "removing goods removes their bonuses" >:: fun _ ->
+      let p = fresh () in
+      add p saffron 2;
+      ignore (Player.remove_good saffron p);
+      assert_equal ~printer:pint 10 (Player.get_atk p);
+      assert_equal ~printer:pint 100 (Player.get_max_hp p) );
+    ( "HP never ends up above max HP after goods are removed" >:: fun _ ->
+      let p = fresh () in
+      add p saffron 2;
+      ok (Player.add_hp 1000 p);
+      ignore (Player.remove_good saffron p);
+      assert_bool "hp above max" (Player.get_hp p <= Player.get_max_hp p) );
+    ( "no goods means no energy bonus" >:: fun _ ->
+      assert_equal ~printer:pint 0 (Player.get_energy_bonus (fresh ())) );
+    ( "holding Spice gives +1 energy" >:: fun _ ->
+      let p = fresh () in
+      add p (good "Spice") 1;
+      assert_equal ~printer:pint 1 (Player.get_energy_bonus p) );
   ]
 
 let () =
   run_test_tt_main
     ("Player (spec)"
     >::: init_tests @ gold_tests @ atk_tests @ hp_tests @ add_good_tests
-         @ remove_good_tests @ sell_tests @ size_tests @ score_tests)
+         @ remove_good_tests @ sell_tests @ size_tests @ score_tests
+         @ bonus_tests)
