@@ -77,9 +77,7 @@ let test_card_with_draw _ =
   let num_cards_in_deck = 15 in
   (* actual testing part *)
   let rng, guy, antiguy = triad () in
-  let pot_of_greed () =
-    Cards._make_card "pot of greeeed" energy_cost [ (Draw, 2.) ]
-  in
+  let pot_of_greed () = Cards.generate_from_id 10 in
   for i = 1 to num_cards_in_deck do
     match Player.add_card (pot_of_greed ()) guy with
     | Error e -> assert_failure e
@@ -122,9 +120,7 @@ let test_exhaustive_card_with_draw _ =
   let num_cards_in_deck = 5 in
   (* actual testing part *)
   let rng, guy, antiguy = triad () in
-  let pot_of_greed () =
-    Cards._make_card "pot of greeeed" energy_cost [ (Draw, 2.) ]
-  in
+  let pot_of_greed () = Cards.generate_from_id 10 in
   for i = 1 to num_cards_in_deck do
     match Player.add_card (pot_of_greed ()) guy with
     | Error e -> assert_failure e
