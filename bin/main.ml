@@ -57,7 +57,7 @@ let () =
   try
     let seed = get_seed () in
     let name = get_name () in
-    Printf.printf "Using random seed: %d\n" seed;
+    Printf.printf "Seed: %d (use this seed to replay this run)\n\n" seed;
     Game.start_game seed name
   with
   | End_of_file -> print_endline "\nInput ended. Exiting game."

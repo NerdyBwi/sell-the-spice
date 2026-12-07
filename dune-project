@@ -5,22 +5,29 @@
 (generate_opam_files true)
 
 (source
- (github username/reponame))
+ (github NerdyBwi/sell-the-spice))
 
-(authors "Author Name <author@example.com>")
+(authors
+ "Brian Chen"
+ "Anish Dhawan"
+ "Owen Dong"
+ "Gabriel Xu"
+ "Nuo Xiang Yan")
 
-(maintainers "Maintainer Name <maintainer@example.com>")
-
-(license LICENSE)
-
-(documentation https://url/to/documentation)
+(maintainers
+ "Brian Chen"
+ "Anish Dhawan"
+ "Owen Dong"
+ "Gabriel Xu"
+ "Nuo Xiang Yan")
 
 (package
  (name Sell_The_Spice)
- (synopsis "A short synopsis")
- (description "A longer description")
- (depends ocaml)
- (tags
-  ("add topics" "to describe" your project)))
+ (synopsis "A terminal roguelike deckbuilder about trading spices")
+ (description
+  "Sell the Spice is a turn-based roguelike deckbuilder played in the terminal. You are a merchant travelling between shops and fights: buy cards and goods, survive combat, and finish with as much gold and goods score as you can.")
+ (depends
+  ocaml
+  (ounit2 :with-test)))
 
 ; See the complete stanza docs at https://dune.readthedocs.io/en/stable/reference/dune-project/index.html
