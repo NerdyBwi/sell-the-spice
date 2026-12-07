@@ -23,7 +23,8 @@ let goods_value player =
 let display_stats player =
   Display.print_player_stats player (goods_value player)
 
-(** [add_starting_cards player] adds ten starting cards to [player]'s deck. *)
+(** [add_starting_cards player rng] adds ten starting cards to [player]'s deck.
+*)
 let add_starting_cards player rng =
   let card = Cards.(generate_card Common rng) in
   for _ = 1 to 8 do
@@ -46,50 +47,75 @@ let display_combat combat =
       if not (Enemies.check_alive enemy) then Display.print_enemy_defeated enemy)
     enemies
 
+(** [shop_result_message result] displays feedback for a shop action. *)
+let shop_result_message = function
+  | Shop.Complete -> Display.print_shop_message "Action completed."
+  | Shop.Empty_slot -> Display.print_shop_message "That slot is empty."
+  | Shop.Not_enough_gold ->
+      Display.print_shop_message "You don't have enough gold."
+  | Shop.Not_enough_good ->
+      Display.print_shop_message "You don't have enough of that good."
+  | Shop.Not_sellable -> Display.print_shop_message "Cards cannot be sold."
+  | Shop.Invalid_action ->
+      Display.print_shop_message "Invalid choice. Try again."
+  | Shop.No_previous_page ->
+      Display.print_shop_message "You are already on the first page."
+  | Shop.No_next_page -> Display.print_shop_message "There are no more pages."
+
 (** [loop_shop rng title player] runs a shop encounter and returns the player
     after the player leaves the shop. *)
 let loop_shop rng title player =
   Display.print_section title;
   let shop = Shop.init_shop rng player in
   let rec shop_loop state =
-    if Shop.check_shop_status state = Shop.Leaving then state.Shop.player
+    if Shop.get_status state = Shop.Leaving then player
     else
-      let items = Shop.get_all_data state.Shop.shop in
-      let item_count = List.length items in
-      let status = Shop.check_shop_status state in
-
-      Display.print_shop state.Shop.player items;
-      Display.print_shop_inventory state.Shop.player;
-
+      let status = Shop.get_status state in
       let mode =
         match status with
         | Shop.Buying -> "Buying"
         | Shop.Selling -> "Selling"
         | Shop.Leaving -> "Leaving"
       in
-      Display.print_shop_menu mode item_count;
 
-      let choice = read_line () |> String.trim in
-      let input =
-        match int_of_string_opt choice with
-        | Some number when number >= 1 && number <= item_count ->
-            Some (number - 1)
-        | Some number when number = item_count + 1 -> Some item_count
-        | Some number when number = item_count + 2 -> Some (item_count + 1)
-        | _ -> None
-      in
+      (match Shop.get_selected state with
+      | None ->
+          let items = Shop.get_menu_data state in
+          Display.print_shop player items;
+          Display.print_shop_inventory player;
+          Display.print_shop_menu mode (List.length items)
+      | Some selected ->
+          let name = Shop.get_item_name state (selected - 1) in
+          let price =
+            match Shop.get_price state (selected - 1) with
+            | Some value -> value
+            | None -> 0
+          in
+          Display.print_section "SELECTED ITEM";
+          Printf.printf "%s | Unit price: %d gold\n" name price;
+          Display.print_message
+            "Choose 1 for 1x, 2 for 5x, 3 for 10x, 4 for 25x, 5 for 50x, or 6 \
+             for 100x. Enter 0 to go back.");
 
-      let updated_state, result = Shop.run_shop state input in
+      let input = read_line () |> String.trim in
+      let choice = int_of_string_opt input in
+      let updated_state, result = Shop.run_shop state choice in
+
       (match result with
       | Shop.Complete -> Display.print_shop_message "Action completed."
       | Shop.Empty_slot -> Display.print_shop_message "That slot is empty."
       | Shop.Not_enough_gold ->
           Display.print_shop_message "You don't have enough gold."
       | Shop.Not_enough_good ->
-          Display.print_shop_message "You don't have that good to sell."
+          Display.print_shop_message "You don't have enough of that good."
       | Shop.Not_sellable -> Display.print_shop_message "Cards cannot be sold."
       | Shop.Invalid_action ->
-          Display.print_shop_message "Invalid choice. Try again.");
+          Display.print_shop_message "Invalid choice. Try again."
+      | Shop.No_previous_page ->
+          Display.print_shop_message "You are already on the first page."
+      | Shop.No_next_page ->
+          Display.print_shop_message "There are no more pages.");
+
       shop_loop updated_state
   in
   shop_loop shop
