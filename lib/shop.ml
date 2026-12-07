@@ -166,22 +166,33 @@ let get_menu_data shop =
   let current_menu = get_current_menu shop |> Array.to_list in
   current_menu
   |> List.map (function
-    | None -> ("EMPTY", 0, 0, 0, None)
+    | None -> ("EMPTY", "N/A", 0, 0, None)
     | Some slot -> (
         match slot.item with
         | Cards card ->
-            (Cards.get_card_name card, slot.count, slot.price, 0, None)
-        | Goods good ->
-            let buy_price =
-              match shop.status with
-              | Buying -> slot.price
-              | Selling -> Goods.price good
-              | Leaving -> Goods.price good
-            in
-            ( Goods.name good,
+            ( Cards.get_card_name card,
+              "Card",
               slot.count,
-              buy_price,
-              sell_price good,
+              slot.price,
+              Some
+                ( Cards.get_card_energy card,
+                  List.map
+                    (fun (keyword, amount) ->
+                      Printf.sprintf "%s: %g"
+                        (match keyword with
+                        | Cards.Attack -> "Attack"
+                        | Cards.Defend -> "Defend"
+                        | Cards.Heal -> "Heal"
+                        | Cards.Draw -> "Draw"
+                        | Cards.Buff -> "Buff"
+                        | Cards.Debuff _ -> "Debuff")
+                        amount)
+                    (Cards.get_card_effect card) ) )
+        | Goods good ->
+            ( Goods.name good,
+              "Good",
+              slot.count,
+              slot.price,
               Some (Goods.value good, Goods.effects good) )))
 
 let remove_item shop index =
