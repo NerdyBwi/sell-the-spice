@@ -73,11 +73,10 @@ val get_item_name : t -> int -> string
     its doesnt*)
 
 val get_menu_data :
-  t -> (string * int * int * int * (int * string list) option) list
-(** [get_menu_data shop] returns each visible item's name, count, buy price,
-    sell price, and optional good details. The last field is
-    [Some (score, effects)] for goods and [None] for cards and empty slots.
-    Cards have a sell price of [0] because they cannot be sold. *)
+  t -> (string * string * int * int * (int * string list) option) list
+(** [get_menu_data shop] returns each visible item's name, type, count, price,
+    and optional details. Cards include their energy cost and effects; goods
+    include their score and stat effects. *)
 
 val transaction : t -> int -> int -> transaction_result
 (** [transaction] takes in a shop, the index in the current menu of the item the
@@ -88,7 +87,7 @@ val transaction : t -> int -> int -> transaction_result
 val run_shop : t -> int option -> t * transaction_result
 (** [run_shop] takes in a shop and input to perform a transaction based on the
     shop's current selected index (if it has one), status, and input number, and
-    returns the shop after the attempted transaction and the result of that
+    returns the shop after the attempted transaction and the result of the
     transaction
 
     Controls for reference:
