@@ -8,6 +8,7 @@ type keyword =
   | Heal
   | Draw
   | Buff
+  | Debuff of debuff
 
 type rarity =
   | Common

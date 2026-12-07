@@ -29,6 +29,9 @@ val get_hand : t -> Cards.t list
 val get_block : t -> int
 (** Retrieves the player's current temporary block. *)
 
+val get_atk_buff : t -> int
+(** Retrieves the player's temporary attack buff for the current turn. *)
+
 val get_turn : t -> int
 (** Retrieves the current turn number. *)
 

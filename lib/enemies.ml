@@ -17,6 +17,8 @@ type t = {
   def : float;
       (* this value represents how much an enemy typically defends by. *)
   mutable block : int;
+  mutable poison : int;
+  mutable weaken : int;
   gold_drop : int;
   mutable intent : action;
 }
@@ -64,6 +66,8 @@ let make_enemy name hp atk def gold_drop =
     atk = float_of_int atk;
     def = float_of_int def;
     block = 0;
+    poison = 0;
+    weaken = 0;
     gold_drop;
     intent = Pass;
   }
@@ -161,6 +165,19 @@ let add_atk d e =
 
 (** [set_block amount enemy] sets [enemy]'s temporary block to [amount]. *)
 let set_block a e = e.block <- a
+
+let get_poison e = e.poison
+let get_weaken e = e.weaken
+
+let add_debuff debuff amount e =
+  if amount > 0 then
+    match debuff with
+    | Cards.Poison -> e.poison <- e.poison + amount
+    | Cards.Weaken -> e.weaken <- e.weaken + amount
+
+let tick_debuffs e =
+  e.poison <- max 0 (e.poison - 1);
+  e.weaken <- max 0 (e.weaken - 1)
 
 (* ============================================================================
    Combat functions

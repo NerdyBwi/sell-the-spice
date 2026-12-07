@@ -7,7 +7,8 @@ type keyword =
   | Defend
   | Heal
   | Draw
-  | Buff  (** Keywords to determine effects of object*)
+  | Buff
+  | Debuff of debuff  (** Keywords to determine effects of object*)
 
 type rarity =
   | Common
