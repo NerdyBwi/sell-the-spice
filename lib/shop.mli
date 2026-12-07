@@ -80,12 +80,24 @@ val run_shop : t -> int option -> t * transaction_result
     returns the shop after the attempted transaction and the result of that
     transaction
 
-    Controls for reference: If there is no currently selected index: 1-6 : sets
-    the selected index to the number inputted 7: Changes the mode of the shop
-    from buying to selling or vice versa 8: Moves the shop back a page in the
-    sell menu (if one exists) 9: Moves the shop forward a page in the sell menu
-    (if one exists) 0: Exits the shop
+    Controls for reference:
 
-    If there is a selected index: If the item is a card: 1: Confirms purchase 0:
-    Cancels transaction If the item is a good (buys/sell count): 1: 1x / 2: 5x /
-    3: 10x / 4: 25x / 5: 50x / 6: 100x / 0: Cancels transaction *)
+    If there is no currently selected index:
+    {v
+    1-6 : sets the selected index to the number inputted
+    7: Changes the mode of the shop from buying to selling or vice versa
+    8: Moves the shop back a page in the sell menu (if one exists)
+    9: Moves the shop forward a page in the sell menu (if one exists)
+    0: Exits the shop
+    v}
+
+    If there is a selected index: (For cards)
+    {v
+    1: Confirms purchase
+    0: Cancels transaction
+    v}
+    For goods (buys/sell count):
+    {v
+    1: 1x | 2: 5x | 3: 10x | 4: 25x | 5: 50x | 6: 100x
+    0: Cancels transaction
+    v}*)
