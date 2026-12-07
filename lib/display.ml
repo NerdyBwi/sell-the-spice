@@ -186,8 +186,15 @@ let print_card_details card =
       Printf.printf "- %s: %d\n" (string_of_keyword keyword) amount)
     (Cards.get_card_effect card)
 
-(** [print_shop player items] displays the available shop items. Each item
-    contains its name, buying price, and selling price. *)
+(** [print_shop player items] displays the available shop items, each as a
+    block: its number and name, then for a good its score and any stat changes,
+    then its buying and selling prices. The [|] on the score line lines up with
+    the one on the price line. For example:
+    {[
+      6. Saffron
+         Score: 24    | +2 ATK, +15 Max HP
+         Buy: 40 gold | Sell: 24 gold
+    ]} *)
 let print_shop player items =
   print_section "SHOP STATUS";
   print_endline "\nAvailable items:";
@@ -195,9 +202,27 @@ let print_shop player items =
   | [] -> print_endline "No items available."
   | items ->
       List.iteri
-        (fun i (name, buy_price, sell_price) ->
-          Printf.printf "%d. %s | Buy: %d gold | Sell: %d gold\n" (i + 1) name
-            buy_price sell_price)
+        (fun i (name, buy_price, sell_price, details) ->
+          let number = Printf.sprintf "%d. " (i + 1) in
+          let indent = String.make (String.length number) ' ' in
+          let buy = Printf.sprintf "Buy: %d gold" buy_price in
+          let sell = Printf.sprintf "Sell: %d gold" sell_price in
+          let width =
+            match details with
+            | Some (score, _ :: _) ->
+                max (String.length buy)
+                  (String.length (Printf.sprintf "Score: %d" score))
+            | _ -> String.length buy
+          in
+          Printf.printf "\n%s%s\n" number name;
+          (match details with
+          | None -> ()
+          | Some (score, []) -> Printf.printf "%sScore: %d\n" indent score
+          | Some (score, effects) ->
+              Printf.printf "%s%-*s | %s\n" indent width
+                (Printf.sprintf "Score: %d" score)
+                (String.concat ", " effects));
+          Printf.printf "%s%-*s | %s\n" indent width buy sell)
         items
 
 (** [print_shop_inventory player] displays the player's current cards and goods

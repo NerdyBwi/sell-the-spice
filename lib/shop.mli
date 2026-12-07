@@ -56,9 +56,12 @@ val get_sell_price : t -> int -> int option
 val get_item_name : t -> int -> string
 (** Takes in shop and index of item and returns the name of the item *)
 
-val get_all_data : t -> (string * int * int) list
-(** Takes in a shop object and return a list of tuples containing 
-the names and buy/sell information of everything in the shop*)
+val get_all_data : t -> (string * int * int * (int * string list) option) list
+(** Takes in a shop object and return a list of tuples containing
+the names and buy/sell information of everything in the shop. The last field
+is [Some (score, effects)] for a good, its [Goods.value] and [Goods.effects],
+e.g. [Some (24, ["+2 ATK"; "+15 Max HP"])] for Saffron. It is [None] for cards
+and empty slots. *)
 
 val purchase_item : t -> int -> Player.t -> transaction_result
 (** Takes in index of item and shop and returns the result of the attempted

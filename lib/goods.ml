@@ -241,3 +241,10 @@ let inventory_energy inv =
     0 inv
 
 let to_string g = Printf.sprintf "%s (%d gold): %s" g.name g.price g.description
+
+let effects g =
+  let stat amount label =
+    if amount > 0 then [ Printf.sprintf "+%d %s" amount label ] else []
+  in
+  stat g.atk_bonus "ATK" @ stat g.hp_bonus "Max HP"
+  @ stat g.energy_bonus "Energy per turn (doesn't stack)"

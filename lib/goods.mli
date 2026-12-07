@@ -79,3 +79,9 @@ val inventory_energy : (t * int) array -> int
     [(g, count)] in [inv] with [count > 0], or [0] if there is none. It is the
     largest, not the sum, so holding several energy goods gives no more than
     holding the best one. Takes the shape that [Player.get_goods] returns. *)
+
+val effects : t -> string list
+(** [effects g] describes each bonus [g] gives while held, attack first, then
+    max HP, then energy, leaving out bonuses that are zero; [[]] for a good with
+    no bonuses. For example, Saffron gives [["+2 ATK"; "+15 Max HP"]] and Spice
+    gives [["+1 Energy per turn (doesn't stack)"]]. *)
