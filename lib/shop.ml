@@ -1,6 +1,6 @@
 type item =
   | Cards of Cards.t
-  | Goods of Goods.t  (** Variant of cards/goods/anything else in shop*)
+  | Goods of Goods.t
 
 type slot = {
   item : item;
@@ -19,7 +19,6 @@ type transaction_result =
   | No_next_page
 
 type selection = slot option array
-(** Shop type, contains an array of item/price tuple*)
 
 type shop_state =
   | Buying
@@ -28,7 +27,7 @@ type shop_state =
 
 type t = {
   buy_menu : selection;
-  sell_menu : selection array;
+  mutable sell_menu : selection array;
   player : Player.t;
   mutable page_num : int;
   mutable status : shop_state;
@@ -66,12 +65,24 @@ let group_array array group_size =
           let index = (i * group_size) + j in
           if index < Array.length array then array.(index) else None))
 
-(** Takes in rng seed to generate shop *)
+(** Refreshes the selling menu using the player's current goods. *)
+let refresh_sell_menu shop =
+  let player_goods = Player.get_goods shop.player in
+  let sell_array =
+    Array.map
+      (fun (good, num) ->
+        slot_init (Goods good) (Goods.price good * 70 / 100) num)
+      player_goods
+  in
+  let pages = group_array sell_array 6 in
+  shop.sell_menu <-
+    (if Array.length pages = 0 then [| Array.make 6 None |] else pages);
+  shop.page_num <- 0
+
+(** Takes in rng seed to generate shop. *)
 let init_shop seed player_data =
   let card_slot1 = create_card_slot Cards.Common seed in
-
   let card_slot2 = create_card_slot Cards.Uncommon seed in
-
   let card_slot3 = create_card_slot (Cards.randomize_rarity seed) seed in
 
   let buy_goods_list = Goods.random_selection seed 3 in
@@ -84,20 +95,21 @@ let init_shop seed player_data =
   in
 
   let buy_list = [ card_slot1; card_slot2; card_slot3 ] @ convert_goods in
-
   let buy_array = Array.of_list buy_list in
 
   let player_goods = Player.get_goods player_data in
-
-  let sell_modifer = 70 in
   let sell_array =
     Array.map
       (fun (good, num) ->
-        slot_init (Goods good) (Goods.price good * sell_modifer / 100) num)
+        slot_init (Goods good) (Goods.price good * 70 / 100) num)
       player_goods
   in
 
-  let paged_sell = group_array sell_array 6 in
+  let pages = group_array sell_array 6 in
+  let paged_sell =
+    if Array.length pages = 0 then [| Array.make 6 None |] else pages
+  in
+
   {
     buy_menu = buy_array;
     sell_menu = paged_sell;
@@ -162,7 +174,7 @@ let remove_item shop index =
     invalid_arg "Index is out of bounds"
   else current_menu.(index) <- None
 
-(** Takes in index of item and shop and returns *)
+(** Takes in index of item and shop and returns the transaction result. *)
 let transaction shop index count =
   let current_menu = get_current_menu shop in
   if index < 0 || index >= Array.length current_menu then
@@ -186,7 +198,7 @@ let transaction shop index count =
               match item_type with
               | Cards card -> (
                   match Player.add_card card player with
-                  | Error e -> Invalid_action
+                  | Error _ -> Invalid_action
                   | Ok () ->
                       ignore (Player.add_gold (-cost) player);
                       remove_item shop index;
@@ -195,7 +207,7 @@ let transaction shop index count =
                   if count > supply then Not_enough_good
                   else
                     match Player.add_good good count player with
-                    | Error e -> Invalid_action
+                    | Error _ -> Invalid_action
                     | Ok () ->
                         ignore (Player.add_gold (-cost) player);
                         chosen_slot.count <- supply - count;
@@ -204,17 +216,24 @@ let transaction shop index count =
             match item_type with
             | Cards _ -> Not_sellable
             | Goods good -> (
-                match Player.remove_good_amount good count player with
-                | Error _ -> Not_enough_good
-                | Ok () -> (
-                    match Player.add_gold cost player with
-                    | Error e ->
-                        failwith ("shop sell error: " ^ e)
-                        (* this error is fatal because it should never happen
-                           and right now we're still in development trying to
-                           iron out bugs. *)
-                    | Ok () -> Complete)))
+                if count > supply then Not_enough_good
+                else
+                  match Player.remove_good_amount good count player with
+                  | Error _ -> Not_enough_good
+                  | Ok () -> (
+                      match Player.add_gold cost player with
+                      | Error e -> failwith ("shop sell error: " ^ e)
+                      | Ok () ->
+                          chosen_slot.count <- supply - count;
+                          if chosen_slot.count = 0 then remove_item shop index;
+                          Complete)))
         | Leaving -> Invalid_action)
+
+(** Runs a transaction and clears the selection if it succeeds. *)
+let run_transaction shop_instance selected_index count =
+  let outcome = transaction shop_instance (selected_index - 1) count in
+  if outcome = Complete then shop_instance.selected <- None;
+  (shop_instance, outcome)
 
 let run_shop shop_instance input_option =
   match input_option with
@@ -225,17 +244,18 @@ let run_shop shop_instance input_option =
           if input > 0 && input < 7 then (
             shop_instance.selected <- input_option;
             (shop_instance, Complete))
-          else if input = 7 then
-            let status = shop_instance.status in
-            match status with
+          else if input = 7 then (
+            shop_instance.selected <- None;
+            match shop_instance.status with
             | Buying ->
                 shop_instance.status <- Selling;
-                shop_instance.page_num <- 0;
+                refresh_sell_menu shop_instance;
                 (shop_instance, Complete)
             | Selling ->
                 shop_instance.status <- Buying;
+                shop_instance.page_num <- 0;
                 (shop_instance, Complete)
-            | Leaving -> (shop_instance, Invalid_action)
+            | Leaving -> (shop_instance, Invalid_action))
           else if input = 8 then
             let page = get_page_num shop_instance in
             if page > 0 then (
@@ -255,36 +275,25 @@ let run_shop shop_instance input_option =
       | Some select -> (
           let chosen_slot = (get_current_menu shop_instance).(select - 1) in
           match chosen_slot with
-          | None -> (shop_instance, Empty_slot)
+          | None ->
+              shop_instance.selected <- None;
+              (shop_instance, Empty_slot)
           | Some slot_data -> (
               match slot_data.item with
-              | Cards card ->
-                  if input = 1 then
-                    let outcome = transaction shop_instance select 1 in
-                    (shop_instance, outcome)
+              | Cards _ ->
+                  if input = 1 then run_transaction shop_instance select 1
                   else if input = 0 then (
                     shop_instance.selected <- None;
                     (shop_instance, Complete))
                   else (shop_instance, Invalid_action)
-              | Goods good ->
-                  if input = 1 then
-                    let outcome = transaction shop_instance select 1 in
-                    (shop_instance, outcome)
-                  else if input = 2 then
-                    let outcome = transaction shop_instance select 5 in
-                    (shop_instance, outcome)
-                  else if input = 3 then
-                    let outcome = transaction shop_instance select 10 in
-                    (shop_instance, outcome)
-                  else if input = 4 then
-                    let outcome = transaction shop_instance select 25 in
-                    (shop_instance, outcome)
-                  else if input = 5 then
-                    let outcome = transaction shop_instance select 50 in
-                    (shop_instance, outcome)
+              | Goods _ ->
+                  if input = 1 then run_transaction shop_instance select 1
+                  else if input = 2 then run_transaction shop_instance select 5
+                  else if input = 3 then run_transaction shop_instance select 10
+                  else if input = 4 then run_transaction shop_instance select 25
+                  else if input = 5 then run_transaction shop_instance select 50
                   else if input = 6 then
-                    let outcome = transaction shop_instance select 100 in
-                    (shop_instance, outcome)
+                    run_transaction shop_instance select 100
                   else if input = 0 then (
                     shop_instance.selected <- None;
                     (shop_instance, Complete))
