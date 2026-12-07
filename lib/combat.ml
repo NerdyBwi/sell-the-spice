@@ -181,8 +181,8 @@ let draw_hand rng state amount =
     between [player] and [enemies]. *)
 let init_combat rng (player : Player.t) (enemies : Enemies.t list) =
   let draw_pile = Player.get_deck player in
-  shuffle_is_ok (Player.shuffle_deck rng draw_pile)
-  (* we always expect this to be ok*);
+  shuffle_is_ok (Player.shuffle_deck rng draw_pile);
+  List.iter (fun e -> ignore (Enemies.choose_next_intent rng e)) enemies;
   let state =
     {
       player;
@@ -202,10 +202,7 @@ let init_combat rng (player : Player.t) (enemies : Enemies.t list) =
 
 (** Helper function [find_enemy enemies] finds the first enemy in a list of
     enemies that is not dead and returns it as an option.*)
-let find_enemy lst =
-  List.fold_left
-    (fun acc e -> if Enemies.check_alive e then Some e else acc)
-    None lst
+let find_enemy lst = List.find_opt Enemies.check_alive lst
 
 (** [deal_damage_to_enemy damage target] applies [damage] to [target], absorbing
     damage with [target]'s block before reducing HP. *)
@@ -243,43 +240,37 @@ let execute_enemy_turn enemy state =
 let use_card rng (c : Cards.t) (s : t) =
   let open Cards in
   let effects = get_card_effect c in
-  (* temporary implementation will only trigger the first effect listed: *)
-  let keyword, value =
-    match effects with
-    | [] -> failwith "Unimplemented exception: no effects"
-    | h :: t -> h
-  in
+  if effects = [] then failwith "Unimplemented exception: no effects";
   let cost = get_card_energy c in
   if cost > get_energy s then Error "Not enough energy to play card"
+  else if
+    List.exists (fun (k, _) -> k = Attack) effects
+    && find_enemy s.enemies = None
+  then Error "No enemies available that can be targetted!"
+  else if List.exists (fun (k, _) -> k = Buff) effects then
+    Error "Unimplmented card type: Buff"
   else
-    let outcome =
+    let apply_effect drawn (keyword, value) =
       match keyword with
-      | Attack -> (
-          match find_enemy s.enemies with
-          | None -> Error "No enemies available that can be targetted!"
-          | Some target -> (
+      | Attack ->
+          (match find_enemy s.enemies with
+          | None -> ()
+          | Some target ->
               let damage = Player.get_atk (get_player s) * value in
-              match Enemies.add_hp (-1 * damage) target with
-              | Ok () -> Ok None
-              | Error e -> Error e))
+              ignore (deal_damage_to_enemy damage target));
+          drawn
       | Defend ->
           s.block <- s.block + value;
-          Ok None
-      | Heal -> (
-          match Player.add_hp value (get_player s) with
-          | Ok () -> Ok None
-          | Error e -> Error e)
-      | Draw ->
-          let new_cards = draw_cards rng s value in
-          Ok (Some new_cards)
-      | Buff -> Error "Unimplmented card type: Buff"
+          drawn
+      | Heal ->
+          ignore (Player.add_hp value (get_player s));
+          drawn
+      | Draw -> drawn @ draw_cards rng s value
+      | Buff -> drawn
     in
-    match outcome with
-    | Ok thing ->
-        (* card was used successfully *)
-        mutate_energy s (get_energy s - cost);
-        Ok thing
-    | Error e -> Error e
+    let newly_drawn = List.fold_left apply_effect [] effects in
+    mutate_energy s (get_energy s - cost);
+    Ok (if newly_drawn = [] then None else Some newly_drawn)
 
 (** [select_card input state] finds the card associated with [input] from the
     player's hand, returning the card and the hand with the card removed.
