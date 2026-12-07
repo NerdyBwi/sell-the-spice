@@ -8,12 +8,12 @@ type keyword =
   | Heal
   | Draw
   | Buff
-  | Debuff of debuff  (** Keywords to determine effects of object*)
+  | Debuff of debuff  (** Keywords to determine effects of a card*)
 
 type rarity =
   | Common
   | Uncommon
-  | Rare  (** Type for different card pools *)
+  | Rare  (** Type for different card categories *)
 
 type t
 (** Cards type, record of card name, card energy, and keywords+modifier
@@ -27,6 +27,10 @@ val generate_from_id : int -> t
 val generate_card : rarity -> Random.State.t -> t
 (** [generate_card] takes in a card rarity (common, uncommon, rare) and rng seed
     and generates a corresponding card from their corresponding pools*)
+
+val randomize_rarity : Random.State.t -> rarity
+(** [randomize_rarity] takes in an rng seed and outputs Common 25% of the time,
+    Uncommon 50% of the time, and Rare 25% of the time.*)
 
 val get_card_name : t -> string
 (** [get_card_name] takes in the card type and returns its string name*)

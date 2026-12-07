@@ -183,6 +183,12 @@ let generate_card rarity seed =
   | Uncommon -> generate_from_pool seed uncommon_pool
   | Rare -> generate_from_pool seed rare_pool
 
+let randomize_rarity seed =
+  let chance = Random.State.int seed 100 in
+  if chance < 25 then Rare
+  else if chance >= 25 && chance < 75 then Uncommon
+  else Common
+
 let get_card_name card = card.name
 let get_card_effect card = card.effects
 let get_card_energy card = card.energy
