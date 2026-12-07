@@ -83,5 +83,6 @@ val inventory_energy : (t * int) array -> int
 val effects : t -> string list
 (** [effects g] describes each bonus [g] gives while held, attack first, then
     max HP, then energy, leaving out bonuses that are zero; [[]] for a good with
-    no bonuses. For example, Saffron gives [["+2 ATK"; "+15 Max HP"]] and Spice
-    gives [["+1 Energy per turn (doesn't stack)"]]. *)
+    no bonuses. For example, a good with +2 attack and +15 max HP gives
+    [["+2 ATK"; "+15 Max HP"]], and a good with +1 energy gives
+    [["+1 Energy per turn (doesn't stack)"]]. *)
