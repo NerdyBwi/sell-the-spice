@@ -1,3 +1,7 @@
+type debuff =
+  | Poison
+  | Weaken
+
 type keyword =
   | Attack
   | Defend
