@@ -16,6 +16,9 @@ type t = {
   effects : (keyword * int) list;
 }
 
+(** function that makes a card *)
+let _make_card name energy effects = { name; energy; effects }
+
 let common1 = { name = "Common1"; energy = 1; effects = [ (Attack, 3) ] }
 let common2 = { name = "Common2"; energy = 1; effects = [ (Attack, 4) ] }
 let common3 = { name = "Common3"; energy = 1; effects = [ (Attack, 4) ] }
