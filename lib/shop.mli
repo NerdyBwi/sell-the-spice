@@ -64,9 +64,12 @@ val get_item_name : t -> int -> string
     in the shop and returns its associated name if it has an item and "EMPTY" if
     its doesnt*)
 
-val get_menu_data : t -> (string * int * int) list
-(** [get_menu_data] takes in a shop and return a list of tuples containing the
-    name, count, and price of everything in the current menu in the shop*)
+val get_menu_data : t -> (string * int * int * (int * string list) option) list
+(** Takes in a shop object and return a list of tuples containing the names and
+    buy/sell information of everything in the shop. The last field is
+    [Some (score, effects)] for a good, its [Goods.value] and [Goods.effects],
+    e.g. [Some (24, ["+2 ATK"; "+15 Max HP"])] for a good with score 24, +2
+    attack and +15 max HP. It is [None] for cards and empty slots. *)
 
 val transaction : t -> int -> int -> transaction_result
 (** [transaction] takes in a shop, the index in the current menu of the item the

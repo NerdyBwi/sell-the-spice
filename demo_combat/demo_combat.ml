@@ -45,6 +45,7 @@ let string_of_keyword = function
   | Cards.Heal -> "Heal"
   | Cards.Draw -> "Draw"
   | Cards.Buff -> "Buff"
+  | Cards.Debuff d -> "debuff bro"
 
 let combat_print_demo c =
   let p = C.get_player c in

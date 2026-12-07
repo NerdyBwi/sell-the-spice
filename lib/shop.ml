@@ -154,19 +154,21 @@ let get_item_name shop index =
     | None -> "EMPTY"
 
 let get_menu_data shop =
-  let current_menu = get_current_menu shop in
-  Array.to_list
-    (Array.map
-       (function
-         | None -> ("EMPTY", 0, 0)
-         | Some slot ->
-             let name =
-               match slot.item with
-               | Cards card -> Cards.get_card_name card
-               | Goods good -> Goods.name good
-             in
-             (name, slot.count, slot.price))
-       current_menu)
+  let current_menu = get_current_menu shop |> Array.to_list in
+  current_menu
+  |> List.map (function
+    | None -> ("EMPTY", 0, 0, None)
+    | Some slot -> (
+        match slot.item with
+        | Cards card ->
+            let name = Cards.get_card_name card in
+            (name, slot.count, slot.price, None)
+        | Goods good ->
+            let name = Goods.name good in
+            ( name,
+              slot.count,
+              slot.price,
+              Some (Goods.value good, Goods.effects good) )))
 
 let remove_item shop index =
   let current_menu = get_current_menu shop in
@@ -241,7 +243,7 @@ let run_shop shop_instance input_option =
   | Some input -> (
       match get_selected shop_instance with
       | None ->
-          if input >= 1 && input =< 6 then (
+          if input >= 1 && input <= 6 then (
             shop_instance.selected <- input_option;
             (shop_instance, Complete))
           else if input = 7 then (

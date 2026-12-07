@@ -81,6 +81,12 @@ let construct_hand_string cards =
     if i > 0 then min i 999 |> string_of_int |> l_string 3
     else max i (-99) |> string_of_int |> l_string 3
   in
+  let three_fdigit_str (f : float) =
+    (* creates a 3 character long string out of any float, with spaces padded in
+       the back. caps at 999 or -99 *)
+    if f > 0. then min f 999. |> string_of_float |> l_string 3
+    else max f (-99.) |> string_of_float |> l_string 3
+  in
   let rec entry_range i1 i2 l =
     (* returns the entries from i1 to i2 from l. if i1 > List.length l, then it
        will return []. otherwise, it will [take] the things or something. fr. *)
@@ -111,12 +117,12 @@ let construct_hand_string cards =
             | (eff, value) :: [] ->
                 (* one effect *)
                 l_string 2 (string_of_int counter)
-                ^ ") " ^ keyword_length_str eff ^ " " ^ three_digit_str value
+                ^ ") " ^ keyword_length_str eff ^ " " ^ three_fdigit_str value
                 ^ "  |"
             | (eff1, value1) :: rest ->
                 (* multiple effects *)
                 l_string 2 (string_of_int counter)
-                ^ ") " ^ keyword_length_str eff1 ^ " " ^ three_digit_str value1
+                ^ ") " ^ keyword_length_str eff1 ^ " " ^ three_fdigit_str value1
                 ^ "* |"
             | [] -> failwith "Card has no effect"
           in
@@ -181,7 +187,7 @@ let print_card_details card =
   print_endline "Attributes:";
   List.iter
     (fun (keyword, amount) ->
-      Printf.printf "- %s %g\n" (string_of_keyword keyword) amount)
+      Printf.printf "- %s %f\n" (string_of_keyword keyword) amount)
     (Cards.get_card_effect card)
 
 (** [print_shop player items] displays the available shop items, each as a
@@ -193,7 +199,7 @@ let print_card_details card =
          Score: 24    | +2 ATK, +15 Max HP
          Buy: 40 gold | Sell: 24 gold
     ]} *)
-let print_shop player items =
+let print_shop (player : Player.t) items =
   print_section "SHOP STATUS";
   print_endline "\nAvailable items:";
   match items with

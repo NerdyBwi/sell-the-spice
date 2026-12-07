@@ -118,7 +118,7 @@ let loop_shop rng title player =
 
       shop_loop updated_state
   in
-  shop_loop initial_shop None 0
+  shop_loop shop
 
 (** [run_combat_encounter_with_enemies rng player enemies] runs a combat
     encounter against [enemies] and returns the updated player. *)

@@ -17,8 +17,12 @@ type rarity =
 
 type t
 (** Cards type, record of card name, card energy, and keywords+modifier
-    ((keyword * int) list. Paired int either represents a multiplier or the flat
-    effects depending on the keyword)*)
+    ((keyword * float) list, and an int id. Paired int either represents a
+    multiplier or the flat effects depending on the keyword)*)
+
+val generate_from_id : int -> t
+(** [generate_card] takes in an int and returns the corresponding card if it
+    exists and throws an error if it is out of bounds*)
 
 val generate_card : rarity -> Random.State.t -> t
 (** [generate_card] takes in a card rarity (common, uncommon, rare) and rng seed
@@ -31,12 +35,15 @@ val randomize_rarity : Random.State.t -> rarity
 val get_card_name : t -> string
 (** [get_card_name] takes in the card type and returns its string name*)
 
-val get_card_effect : t -> (keyword * int) list
+val get_card_effect : t -> (keyword * float) list
 (** [get_card_name] takes in the card type and returns a list of keyword and int
     tuples.*)
 
 val get_card_energy : t -> int
 (** [get_card_energy] takes in the card type and returns the energy cost.*)
 
-val _make_card : string -> int -> (keyword * int) list -> t
+val get_card_id : t -> int
+(** [get_card_id] takes in the card type and returns its associated id number.*)
+
+val _make_card : string -> int -> (keyword * float) list -> t
 (** testing function to make a custom card *)
