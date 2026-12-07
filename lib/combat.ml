@@ -175,12 +175,15 @@ let use_card (c : Cards.t) (s : t) =
       match find_enemy s.enemies with
       | None -> Error "No enemies available that can be targetted!"
       | Some target ->
-          let damage = Player.get_atk (get_player s) * value in
+          let damage =
+            int_of_float (float_of_int (Player.get_atk (get_player s)) *. value)
+          in
           Enemies.add_hp (-1 * damage) target)
-  | Defend -> Ok (s.block <- s.block + value)
-  | Heal -> Player.add_hp value (get_player s)
+  | Defend -> Ok (s.block <- s.block + int_of_float value)
+  | Heal -> Player.add_hp (int_of_float value) (get_player s)
   | Draw -> Error "Unimplemented card type: Draw"
-  | Buff -> Error "Unimplmented card type: Buff"
+  | Buff -> Error "Unimplemented card type: Buff"
+  | Debuff _ -> Error "Unimplemented card type: Debuff"
 
 (** [play_card input state] plays the card associated with [input] from the
     player's hand. Returns an Error if the card cannot be played / the input is
