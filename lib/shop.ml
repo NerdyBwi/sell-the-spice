@@ -88,14 +88,16 @@ let get_item_name shop index =
 let get_all_data shop =
   Array.to_list shop
   |> List.map (function
-    | None -> ("EMPTY", 0, 0)
-    | Some slot ->
-        let name =
-          match slot.item with
-          | Cards card -> Cards.get_card_name card
-          | Goods good -> Goods.name good
-        in
-        (name, slot.buy_price, slot.sell_price))
+    | None -> ("EMPTY", 0, 0, None)
+    | Some slot -> (
+        match slot.item with
+        | Cards card ->
+            (Cards.get_card_name card, slot.buy_price, slot.sell_price, None)
+        | Goods good ->
+            ( Goods.name good,
+              slot.buy_price,
+              slot.sell_price,
+              Some (Goods.value good, Goods.effects good) )))
 
 let remove_item shop index =
   if index < 0 || index >= Array.length shop then

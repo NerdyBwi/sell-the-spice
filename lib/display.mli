@@ -28,9 +28,11 @@ val print_hand : Cards.t list -> unit
 val print_card_details : Cards.t -> unit
 (** [print_card_details card] displays the full details of a selected card. *)
 
-val print_shop : Player.t -> (string * int * int) list -> unit
-(** [print_shop player items] displays available shop items and their buying and
-    selling prices. *)
+val print_shop :
+  Player.t -> (string * int * int * (int * string list) option) list -> unit
+(** [print_shop player items] displays available shop items, each as a block:
+    its number and name, then (for a good, given as [Some (score, effects)]) its
+    score and any stat changes, then its buying and selling prices. *)
 
 val print_shop_inventory : Player.t -> unit
 (** [print_shop_inventory player] displays the player's cards and goods. *)
