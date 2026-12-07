@@ -42,21 +42,19 @@ let string_of_keyword = function
   | Cards.Heal -> "Heal"
   | Cards.Draw -> "Draw"
   | Cards.Buff -> "Buff"
+  | Cards.Debuff _ -> "Debuff"
 
 (** [print_card index card] displays a card's index, name, cost, and effect. *)
 let print_card index card =
-  (* temporary implementation that ignores all effects after the first one *)
   let effects = Cards.get_card_effect card in
-
-  let keyword, amount =
-    match effects with
-    | [] -> failwith "Unimplemented multiple effects exception"
-    | h :: t -> h
-  in
-  Printf.printf "%d. %s (Cost: %d) - %s %d\n" index (Cards.get_card_name card)
-    (Cards.get_card_energy card)
-    (string_of_keyword keyword)
-    amount
+  match effects with
+  | [] -> failwith "Card has no effects"
+  | (keyword, amount) :: _ ->
+      Printf.printf "%d. %s (Cost: %d) - %s %g\n" index
+        (Cards.get_card_name card)
+        (Cards.get_card_energy card)
+        (string_of_keyword keyword)
+        amount
 
 (** [print_hand hand] displays the cards currently available to the player. *)
 let print_hand hand =
@@ -73,11 +71,11 @@ let print_card_details card =
   print_endline "Effects:";
   List.iter
     (fun (keyword, amount) ->
-      Printf.printf "- %s %d\n" (string_of_keyword keyword) amount)
+      Printf.printf "- %s %g\n" (string_of_keyword keyword) amount)
     (Cards.get_card_effect card)
 
-(** [print_shop player items] displays the available shop items. Each item
-    contains its name, buying price, and selling price. *)
+(** [print_shop player items] displays the available shop items, their
+    quantities, and their unit prices. *)
 let print_shop player items =
   print_section "SHOP";
   Printf.printf "Gold: %d\n" (Player.get_gold player);
@@ -86,9 +84,11 @@ let print_shop player items =
   | [] -> print_endline "No items available."
   | items ->
       List.iteri
-        (fun i (name, buy_price, sell_price) ->
-          Printf.printf "%d. %s | Buy: %d gold | Sell: %d gold\n" (i + 1) name
-            buy_price sell_price)
+        (fun i (name, count, price) ->
+          if name = "EMPTY" then Printf.printf "%d. Empty slot\n" (i + 1)
+          else
+            Printf.printf "%d. %s | Quantity: %d | Price: %d gold\n" (i + 1)
+              name count price)
         items
 
 (** [print_shop_inventory player] displays the player's current cards and goods
@@ -111,23 +111,26 @@ let print_shop_inventory player =
   let goods = Player.get_goods player in
   if Array.length goods = 0 then print_endline "No goods."
   else
-    Array.iter
-      (fun (good, count) ->
-        Printf.printf "- %s x%d (Value: %d each)\n" (Goods.name good) count
-          (Goods.value good))
+    Array.iteri
+      (fun i (good, count) ->
+        Printf.printf "%d. %s x%d (Value: %d each)\n" (i + 1) (Goods.name good)
+          count (Goods.value good))
       goods
 
 (** [print_shop_menu mode item_count] displays the current shop mode and
     available choices. *)
-let print_shop_menu mode item_count =
+let print_shop_menu mode _item_count =
   print_endline ("\nCurrent mode: " ^ mode);
-  Printf.printf "\n%d. Switch to %s\n" (item_count + 1)
+  print_endline "Choose a slot from 1-6.";
+  Printf.printf "7. Switch to %s\n"
     (if mode = "Buying" then "Selling" else "Buying");
-  Printf.printf "%d. Leave shop\n" (item_count + 2);
+  if mode = "Selling" then (
+    print_endline "8. Previous page";
+    print_endline "9. Next page");
+  print_endline "0. Leave shop";
   print_endline "\nEnter your choice:"
 
-(** [print_buy_menu items] displays the available items and their prices. Each
-    item is represented by its name and buying price. *)
+(** [print_buy_menu items] displays the available items and their prices. *)
 let print_buy_menu items =
   print_section "BUY ITEMS";
   (match items with
@@ -140,8 +143,7 @@ let print_buy_menu items =
   print_endline "\n0. Back";
   print_endline "\nChoose an item to view its details:"
 
-(** [print_sell_menu items] displays the goods available for selling. Each item
-    is represented by its name and selling price. *)
+(** [print_sell_menu items] displays the goods available for selling. *)
 let print_sell_menu items =
   print_section "SELL GOODS";
   (match items with
