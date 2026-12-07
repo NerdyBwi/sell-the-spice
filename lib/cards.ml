@@ -195,3 +195,20 @@ let get_card_name card = card.name
 let get_card_effect card = card.effects
 let get_card_energy card = card.energy
 let get_card_id card = card.id
+
+let keyword_to_string word =
+  match word with
+  | Attack -> "Attack"
+  | Defend -> "Defend"
+  | Heal -> "Heal"
+  | Draw -> "Draw"
+  | Buff -> "Buff"
+  | Debuff Poison -> "Poison"
+  | Debuff Weaken -> "Weaken"
+
+let get_card_effect_string card =
+  let effect_list = get_card_effect card in
+  List.map
+    (fun (word, num) ->
+      String.concat " " [ keyword_to_string word; string_of_float num ])
+    effect_list

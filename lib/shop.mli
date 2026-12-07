@@ -67,9 +67,12 @@ val get_item_name : t -> int -> string
 val get_menu_data : t -> (string * int * int * (int * string list) option) list
 (** Takes in a shop object and return a list of tuples containing the names and
     buy/sell information of everything in the shop. The last field is
+    [Some (energy, effects)] for a card, e.g.
+    [Some (1, ["Attack 2.0"; "Defend 2.0"])] for a card that costs 1 energy and
+    attacks for 2.0 modifer and defends for 2.0 modifier, and
     [Some (score, effects)] for a good, its [Goods.value] and [Goods.effects],
     e.g. [Some (24, ["+2 ATK"; "+15 Max HP"])] for a good with score 24, +2
-    attack and +15 max HP. It is [None] for cards and empty slots. *)
+    attack and +15 max HP. It is [None] for empty slots. *)
 
 val transaction : t -> int -> int -> transaction_result
 (** [transaction] takes in a shop, the index in the current menu of the item the

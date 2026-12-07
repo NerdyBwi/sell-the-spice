@@ -66,8 +66,8 @@ let group_array array group_size =
           if index < Array.length array then array.(index) else None))
 
 (** Refreshes the selling menu using the player's current goods. *)
-let refresh_sell_menu shop =
-  let player_goods = Player.get_goods shop.player in
+let refresh_sell_menu player_data =
+  let player_goods = Player.get_goods player_data in
   let sell_array =
     Array.map
       (fun (good, num) ->
@@ -75,9 +75,7 @@ let refresh_sell_menu shop =
       player_goods
   in
   let pages = group_array sell_array 6 in
-  shop.sell_menu <-
-    (if Array.length pages = 0 then [| Array.make 6 None |] else pages);
-  shop.page_num <- 0
+  if Array.length pages = 0 then [| Array.make 6 None |] else pages
 
 (** Takes in rng seed to generate shop. *)
 let init_shop seed player_data =
@@ -97,22 +95,11 @@ let init_shop seed player_data =
   let buy_list = [ card_slot1; card_slot2; card_slot3 ] @ convert_goods in
   let buy_array = Array.of_list buy_list in
 
-  let player_goods = Player.get_goods player_data in
-  let sell_array =
-    Array.map
-      (fun (good, num) ->
-        slot_init (Goods good) (Goods.price good * 70 / 100) num)
-      player_goods
-  in
-
-  let pages = group_array sell_array 6 in
-  let paged_sell =
-    if Array.length pages = 0 then [| Array.make 6 None |] else pages
-  in
+  let sell_array = refresh_sell_menu player_data in
 
   {
     buy_menu = buy_array;
-    sell_menu = paged_sell;
+    sell_menu = sell_array;
     player = player_data;
     page_num = 0;
     status = Buying;
@@ -162,7 +149,12 @@ let get_menu_data shop =
         match slot.item with
         | Cards card ->
             let name = Cards.get_card_name card in
-            (name, slot.count, slot.price, None)
+            ( name,
+              slot.count,
+              slot.price,
+              Some
+                (Cards.get_card_energy card, Cards.get_card_effect_string card)
+            )
         | Goods good ->
             let name = Goods.name good in
             ( name,
@@ -213,6 +205,7 @@ let transaction shop index count =
                     | Ok () ->
                         ignore (Player.add_gold (-cost) player);
                         chosen_slot.count <- supply - count;
+                        shop.sell_menu <- refresh_sell_menu shop.player;
                         Complete))
         | Selling -> (
             match item_type with
@@ -228,6 +221,7 @@ let transaction shop index count =
                       | Ok () ->
                           chosen_slot.count <- supply - count;
                           if chosen_slot.count = 0 then remove_item shop index;
+                          shop.sell_menu <- refresh_sell_menu shop.player;
                           Complete)))
         | Leaving -> Invalid_action)
 
@@ -251,7 +245,6 @@ let run_shop shop_instance input_option =
             match shop_instance.status with
             | Buying ->
                 shop_instance.status <- Selling;
-                refresh_sell_menu shop_instance;
                 (shop_instance, Complete)
             | Selling ->
                 shop_instance.status <- Buying;
