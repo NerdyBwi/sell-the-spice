@@ -28,6 +28,14 @@ type shop_state =
   | Selling
   | Leaving  (** Variant for determining the available actions at the shop*)
 
+val sell_rate : float
+(** [sell_rate] is the fraction of a good's buy price paid by the shop: [0.8].
+*)
+
+val sell_price : Goods.t -> int
+(** [sell_price g] is the gold paid for one [g]: 80% of [Goods.price g], rounded
+    down and capped at [Goods.value g]. *)
+
 val init_shop : Random.State.t -> Player.t -> t
 (** [init_shop] takes in rng seed to generate shop *)
 
@@ -65,15 +73,11 @@ val get_item_name : t -> int -> string
     its doesnt*)
 
 val get_menu_data :
-  t -> (string * string * int * int * (int * string list) option) list
-(** Takes in a shop object and return a list of tuples containing the names,
-    good type, buy/sell information of everything in the shop. The last field is
-    [Some (energy, effects)] for a card, e.g.
-    [Some (1, ["Attack 2.0"; "Defend 2.0"])] for a card that costs 1 energy and
-    attacks for 2.0 modifer and defends for 2.0 modifier, and
-    [Some (score, effects)] for a good, its [Goods.value] and [Goods.effects],
-    e.g. [Some (24, ["+2 ATK"; "+15 Max HP"])] for a good with score 24, +2
-    attack and +15 max HP. It is [None] for empty slots. *)
+  t -> (string * int * int * int * (int * string list) option) list
+(** [get_menu_data shop] returns each visible item's name, count, buy price,
+    sell price, and optional good details. The last field is
+    [Some (score, effects)] for goods and [None] for cards and empty slots.
+    Cards have a sell price of [0] because they cannot be sold. *)
 
 val transaction : t -> int -> int -> transaction_result
 (** [transaction] takes in a shop, the index in the current menu of the item the
