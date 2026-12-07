@@ -81,8 +81,7 @@ let loop_shop rng title player =
       (match Shop.get_selected state with
       | None ->
           let items = Shop.get_menu_data state in
-          Display.print_shop player items;
-          Display.print_shop_inventory player;
+          Display.print_shop player items mode;
           Display.print_shop_menu mode (List.length items)
       | Some selected ->
           let name = Shop.get_item_name state (selected - 1) in
