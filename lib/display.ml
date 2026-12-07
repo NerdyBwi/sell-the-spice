@@ -206,27 +206,44 @@ let print_shop (player : Player.t) items =
   | [] -> print_endline "No items available."
   | items ->
       List.iteri
-        (fun i (name, buy_price, sell_price, details) ->
+        (fun i (name, item_type, item_count, item_price, details) ->
           let number = Printf.sprintf "%d. " (i + 1) in
           let indent = String.make (String.length number) ' ' in
-          let buy = Printf.sprintf "Buy: %d gold" buy_price in
-          let sell = Printf.sprintf "Sell: %d gold" sell_price in
+          let count = Printf.sprintf "Count: %d gold" item_count in
+          let sell = Printf.sprintf "Price: %d gold" item_price in
           let width =
             match details with
             | Some (score, _ :: _) ->
-                max (String.length buy)
-                  (String.length (Printf.sprintf "Score: %d" score))
-            | _ -> String.length buy
+                let energy_or_score =
+                  if item_type = "Card" then
+                    String.length (Printf.sprintf "Energy: %d" score)
+                  else if item_type = "Good" then
+                    String.length (Printf.sprintf "Score: %d" score)
+                  else 0
+                in
+                max (String.length count) energy_or_score
+            | _ -> String.length count
           in
           Printf.printf "\n%s%s\n" number name;
           (match details with
           | None -> ()
-          | Some (score, []) -> Printf.printf "%sScore: %d\n" indent score
-          | Some (score, effects) ->
+          | Some (energy_or_score_val, []) ->
+              let var_text =
+                if item_type = "Card" then "Energy: "
+                else if item_type = "Good" then "Score: "
+                else ""
+              in
+              Printf.printf "%s%s%d\n" indent var_text energy_or_score_val
+          | Some (energy_or_score_val, effects) ->
+              let var_text =
+                if item_type = "Card" then "Energy: "
+                else if item_type = "Good" then "Score: "
+                else ""
+              in
               Printf.printf "%s%-*s | %s\n" indent width
-                (Printf.sprintf "Score: %d" score)
+                (Printf.sprintf "%s%d" var_text energy_or_score_val)
                 (String.concat ", " effects));
-          Printf.printf "%s%-*s | %s\n" indent width buy sell)
+          Printf.printf "%s%-*s | %s\n" indent width count sell)
         items
 
 (** [print_shop_inventory player] displays the player's current cards and goods

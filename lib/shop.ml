@@ -144,12 +144,13 @@ let get_menu_data shop =
   let current_menu = get_current_menu shop |> Array.to_list in
   current_menu
   |> List.map (function
-    | None -> ("EMPTY", 0, 0, None)
+    | None -> ("EMPTY", "N/A", 0, 0, None)
     | Some slot -> (
         match slot.item with
         | Cards card ->
             let name = Cards.get_card_name card in
             ( name,
+              "Card",
               slot.count,
               slot.price,
               Some
@@ -158,6 +159,7 @@ let get_menu_data shop =
         | Goods good ->
             let name = Goods.name good in
             ( name,
+              "Good",
               slot.count,
               slot.price,
               Some (Goods.value good, Goods.effects good) )))

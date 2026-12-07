@@ -64,9 +64,10 @@ val get_item_name : t -> int -> string
     in the shop and returns its associated name if it has an item and "EMPTY" if
     its doesnt*)
 
-val get_menu_data : t -> (string * int * int * (int * string list) option) list
-(** Takes in a shop object and return a list of tuples containing the names and
-    buy/sell information of everything in the shop. The last field is
+val get_menu_data :
+  t -> (string * string * int * int * (int * string list) option) list
+(** Takes in a shop object and return a list of tuples containing the names,
+    good type, buy/sell information of everything in the shop. The last field is
     [Some (energy, effects)] for a card, e.g.
     [Some (1, ["Attack 2.0"; "Defend 2.0"])] for a card that costs 1 energy and
     attacks for 2.0 modifer and defends for 2.0 modifier, and
