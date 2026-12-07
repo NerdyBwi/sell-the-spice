@@ -45,6 +45,5 @@ val get_card_energy : t -> int
 val get_card_id : t -> int
 (** [get_card_id] takes in the card type and returns its associated id number.*)
 
-val get_card_effect_string : t -> string list
-(** [get_card_effect_string] takes in a card and returns the effect list as a
-    list of strings*)
+val _make_card : string -> int -> (keyword * float) list -> t
+(** testing function to make a custom card *)
