@@ -179,80 +179,61 @@ let print_hand hand =
   | [] -> print_endline "No cards in hand."
   | cards -> print_endline (construct_hand_string cards)
 
-(** [print_card_details card] displays the name and numerical attributes of a
+(** [print_card_details card] displays the name, energy cost, and effects of a
     selected card. *)
 let print_card_details card =
   print_section "CARD INFO";
   Printf.printf "Name: %s\n" (Cards.get_card_name card);
-  print_endline "Attributes:";
+  Printf.printf "Energy cost: %d\n" (Cards.get_card_energy card);
+  print_endline "Effects:";
   List.iter
     (fun (keyword, amount) ->
-      Printf.printf "- %s %f\n" (string_of_keyword keyword) amount)
+      Printf.printf "- %s: %g\n" (string_of_keyword keyword) amount)
     (Cards.get_card_effect card)
 
-(** [print_shop player items mode] displays the shop inventory. Buying mode
-    displays available items. Selling mode displays the goods currently owned by
-    the player. *)
+(** [print_shop_item_details] displays the attributes of a selected shop item.
+*)
+let print_shop_item_details name item_type price details =
+  print_section "ITEM INFO";
+  Printf.printf "Name: %s\n" name;
+  Printf.printf "Type: %s\n" item_type;
+  Printf.printf "Price: %d gold\n" price;
+  match details with
+  | None -> ()
+  | Some (value, effects) ->
+      Printf.printf "%s: %d\n"
+        (if item_type = "Card" then "Energy cost" else "Score")
+        value;
+      print_endline "Effects:";
+      List.iter (fun effect_text -> Printf.printf "- %s\n" effect_text) effects
+
+(** [print_shop player items mode] displays the current shop menu. *)
 let print_shop (player : Player.t) items mode =
   print_section "SHOP STATUS";
   Printf.printf "\nGold: %d\n" (Player.get_gold player);
-
   let selling = mode = "Selling" in
   print_endline (if selling then "\nYour goods:" else "\nAvailable items:");
-
-  (match items with
+  match items with
   | [] -> print_endline "No items available."
   | items ->
       List.iteri
-        (fun i (name, count, buy_price, sell_price, details) ->
-          let number = Printf.sprintf "%d. " (i + 1) in
-          let indent = String.make (String.length number) ' ' in
-          let buy = Printf.sprintf "Buy: %d gold" buy_price in
-          let sell =
-            if sell_price = 0 && details = None then "Sell: N/A"
-            else Printf.sprintf "Sell: %d gold" sell_price
+        (fun i (name, item_type, count, price, details) ->
+          let indent =
+            String.make (String.length (Printf.sprintf "%d. " (i + 1))) ' '
           in
-          let width =
-            match details with
-            | Some (score, _) ->
-                max (String.length buy)
-                  (String.length (Printf.sprintf "Score: %d" score))
-            | None -> String.length buy
-          in
-          Printf.printf "\n%s%s x%d\n" number name count;
+          Printf.printf "\n%d. %s x%d\n" (i + 1) name count;
           (match details with
           | None -> ()
-          | Some (score, effects) ->
-              let score_text = Printf.sprintf "Score: %d" score in
-              if effects = [] then Printf.printf "%s%s\n" indent score_text
-              else
-                Printf.printf "%s%-*s | %s\n" indent width score_text
+          | Some (value, effects) ->
+              Printf.printf "%s%s: %d\n" indent
+                (if item_type = "Card" then "Energy cost" else "Score")
+                value;
+              if effects <> [] then
+                Printf.printf "%sEffects: %s\n" indent
                   (String.concat ", " effects));
-          if selling then Printf.printf "%sSell: %d gold\n" indent sell_price
-          else Printf.printf "%s%-*s | %s\n" indent width buy sell)
-        items);
-
-  if not selling then (
-    print_section "YOUR INVENTORY";
-    print_endline "\nCards:";
-    let deck = Player.get_deck player in
-    if Array.length deck = 0 then print_endline "No cards."
-    else
-      Array.iteri
-        (fun i card ->
-          Printf.printf "%d. %s (Cost: %d)\n" (i + 1) (Cards.get_card_name card)
-            (Cards.get_card_energy card))
-        deck;
-
-    print_endline "\nGoods:";
-    let goods = Player.get_goods player in
-    if Array.length goods = 0 then print_endline "No goods."
-    else
-      Array.iteri
-        (fun i (good, count) ->
-          Printf.printf "%d. %s x%d (Value: %d each)\n" (i + 1)
-            (Goods.name good) count (Goods.value good))
-        goods)
+          if selling then Printf.printf "%sSell: %d gold\n" indent price
+          else Printf.printf "%sPrice: %d gold\n" indent price)
+        items
 
 (** [print_shop_menu mode item_count] displays the current shop mode and
     available choices. *)
