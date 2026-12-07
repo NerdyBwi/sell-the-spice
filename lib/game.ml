@@ -77,44 +77,27 @@ let loop_shop rng title player =
         | Shop.Selling -> "Selling"
         | Shop.Leaving -> "Leaving"
       in
+      let items = Shop.get_menu_data state in
+
+      (* Always show the shop status and item details. *)
+      Display.print_shop player items mode;
 
       (match Shop.get_selected state with
-      | None ->
-          let items = Shop.get_menu_data state in
-          Display.print_shop player items mode;
-          Display.print_shop_menu mode (List.length items)
+      | None -> Display.print_shop_menu mode (List.length items)
       | Some selected ->
-          let name = Shop.get_item_name state (selected - 1) in
-          let price =
-            match Shop.get_price state (selected - 1) with
-            | Some value -> value
-            | None -> 0
-          in
-          Display.print_section "SELECTED ITEM";
-          Printf.printf "%s | Unit price: %d gold\n" name price;
+          let _, item_type, _, _, _ = List.nth items (selected - 1) in
           Display.print_message
-            "Choose 1 for 1x, 2 for 5x, 3 for 10x, 4 for 25x, 5 for 50x, or 6 \
-             for 100x. Enter 0 to go back.");
+            (if item_type = "Card" then
+               "\nPress 1 to confirm purchase or 0 to cancel."
+             else
+               "\n\
+               \ Choose 1 for 1x, 2 for 5x, 3 for 10x, 4 for 25x, 5 for 50x, \
+                or 6 for 100x. Press 0 to go back."));
 
       let input = read_line () |> String.trim in
       let choice = int_of_string_opt input in
       let updated_state, result = Shop.run_shop state choice in
-
-      (match result with
-      | Shop.Complete -> Display.print_shop_message "Action completed."
-      | Shop.Empty_slot -> Display.print_shop_message "That slot is empty."
-      | Shop.Not_enough_gold ->
-          Display.print_shop_message "You don't have enough gold."
-      | Shop.Not_enough_good ->
-          Display.print_shop_message "You don't have enough of that good."
-      | Shop.Not_sellable -> Display.print_shop_message "Cards cannot be sold."
-      | Shop.Invalid_action ->
-          Display.print_shop_message "Invalid choice. Try again."
-      | Shop.No_previous_page ->
-          Display.print_shop_message "You are already on the first page."
-      | Shop.No_next_page ->
-          Display.print_shop_message "There are no more pages.");
-
+      shop_result_message result;
       shop_loop updated_state
   in
   shop_loop shop
