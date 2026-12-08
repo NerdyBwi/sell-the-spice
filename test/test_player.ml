@@ -23,10 +23,10 @@ let good name =
   | None -> failwith ("test setup: no good named " ^ name)
 
 let saffron = good "Saffron" (* price 40, value 24, +2 atk, +15 HP *)
-let salt = good "Salt" (* price 5, value 6 *)
-let pepper = good "Black Pepper" (* price 10, value 12 *)
-let clove = good "Clove" (* price 25, value 30 *)
-let vanilla = good "Vanilla" (* price 40, value 48 *)
+let salt = good "Salt" (* price 5, value 7 *)
+let pepper = good "Black Pepper" (* price 10, value 14 *)
+let clove = good "Clove" (* price 25, value 42 *)
+let vanilla = good "Vanilla" (* price 40, value 80 *)
 
 (* A fresh player: 100 hp, 10 atk, 50 gold, 5 deck slots, 3 goods slots. *)
 let fresh () = Player.init_player "Tester" 100 10 50 5 3
