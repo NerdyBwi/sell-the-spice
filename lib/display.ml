@@ -207,33 +207,50 @@ let print_shop_item_details name item_type price details =
       print_endline "Effects:";
       List.iter (fun effect_text -> Printf.printf "- %s\n" effect_text) effects
 
-(** [print_shop player items mode] displays the current shop menu. *)
-let print_shop (player : Player.t) items mode =
+(** [print_shop player items mode] displays the shop menu. *)
+let print_shop player items mode =
   print_section "SHOP STATUS";
-  Printf.printf "\nGold: %d\n" (Player.get_gold player);
-  let selling = mode = "Selling" in
-  print_endline (if selling then "\nYour goods:" else "\nAvailable items:");
+  if mode = "Selling" then Printf.printf "Gold: %d\n" (Player.get_gold player);
+  print_endline
+    (if mode = "Selling" then "\nYour goods:" else "\nAvailable items:");
   match items with
   | [] -> print_endline "No items available."
   | items ->
       List.iteri
         (fun i (name, item_type, count, price, details) ->
-          let indent =
-            String.make (String.length (Printf.sprintf "%d. " (i + 1))) ' '
-          in
-          Printf.printf "\n%d. %s x%d\n" (i + 1) name count;
-          (match details with
-          | None -> ()
-          | Some (value, effects) ->
-              Printf.printf "%s%s: %d\n" indent
-                (if item_type = "Card" then "Energy cost" else "Score")
-                value;
-              if effects <> [] then
-                Printf.printf "%sEffects: %s\n" indent
-                  (String.concat ", " effects));
-          if selling then Printf.printf "%sSell: %d gold\n" indent price
-          else Printf.printf "%sPrice: %d gold\n" indent price)
+          if name = "EMPTY" then Printf.printf "\n%d. Empty slot\n" (i + 1)
+          else (
+            Printf.printf "\n%d. %s x%d\n" (i + 1) name count;
+            (match details with
+            | None -> ()
+            | Some (value, effects) ->
+                Printf.printf "   %s: %d\n"
+                  (if item_type = "Card" then "Energy cost" else "Score")
+                  value;
+                if effects <> [] then
+                  Printf.printf "   Effects: %s\n" (String.concat ", " effects));
+            Printf.printf "   Price: %d gold\n" price))
         items
+
+(** [print_shop_inventory player] displays the player's current inventory. *)
+let print_shop_inventory player =
+  print_section "YOUR INVENTORY";
+  Printf.printf "Gold: %d\n" (Player.get_gold player);
+  print_endline "\nCards:";
+  let cards = Player.get_deck player in
+  if Array.length cards = 0 then print_endline "No cards."
+  else
+    Array.iter
+      (fun card -> Printf.printf "- %s\n" (Cards.get_card_name card))
+      cards;
+
+  print_endline "\nGoods:";
+  let goods = Player.get_goods player in
+  if Array.length goods = 0 then print_endline "No goods."
+  else
+    Array.iter
+      (fun (good, count) -> Printf.printf "- %s x%d\n" (Goods.name good) count)
+      goods
 
 (** [print_shop_menu mode item_count] displays the current shop mode and
     available choices. *)
