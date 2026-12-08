@@ -64,6 +64,20 @@ val set_block : int -> t -> unit
 (** [set_block amount enemy] sets [enemy]'s temporary defense/block to [amount].
 *)
 
+val get_poison : t -> int
+(** [get_poison enemy] is the enemy's current poison stacks. *)
+
+val get_weaken : t -> int
+(** [get_weaken enemy] is the enemy's remaining weaken turns. *)
+
+val add_debuff : Cards.debuff -> int -> t -> unit
+(** [add_debuff debuff amount enemy] adds [amount] stacks/turns of [debuff] to
+    [enemy]. *)
+
+val tick_debuffs : t -> unit
+(** [tick_debuffs enemy] decrements active debuff counters on [enemy] by 1,
+    clamping at 0. *)
+
 (* ============================================================================
    Combat functions
    ============================================================================ *)

@@ -40,7 +40,8 @@ let string_of_keyword = function
   | Cards.Heal -> "Heal"
   | Cards.Draw -> "Draw"
   | Cards.Buff -> "Buff"
-  | Cards.Debuff _ -> "Debuff"
+  | Cards.Debuff Cards.Poison -> "Poison"
+  | Cards.Debuff Cards.Weaken -> "Weaken"
 
 (** [print_card index card] displays a card's index, name, cost, and effect. *)
 let print_card index card =

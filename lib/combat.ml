@@ -7,6 +7,7 @@ type status =
 type t = {
   player : Player.t;
   mutable block : int;
+  mutable atk_buff : int;
   mutable enemies : Enemies.t list;
   mutable status : status;
   mutable turn : int;
@@ -46,6 +47,10 @@ let get_enemies s = s.enemies
 
 (** [get_block state] retrieves the player's current temporary block. *)
 let get_block s = s.block
+
+(** [get_atk_buff state] the player's temporary attack buff for the current
+    turn. *)
+let get_atk_buff s = s.atk_buff
 
 (** [get_turn state] retrieves the current turn number. *)
 let get_turn s = s.turn
@@ -187,6 +192,7 @@ let init_combat rng (player : Player.t) (enemies : Enemies.t list) =
     {
       player;
       block = 0;
+      atk_buff = 0;
       enemies;
       status = Ongoing;
       turn = 1;
@@ -227,11 +233,22 @@ let deal_damage_to_player damage state =
 (** [execute_enemy_turn enemy state] resolves [enemy]'s planned action. *)
 let execute_enemy_turn enemy state =
   if Enemies.check_alive enemy then begin
-    Enemies.set_block 0 enemy;
-    match Enemies.get_intent enemy with
-    | Enemies.Attack damage -> deal_damage_to_player damage state
-    | Enemies.Defend amount -> Enemies.set_block amount enemy
-    | Enemies.Pass -> ()
+    let poison = Enemies.get_poison enemy in
+    if poison > 0 then ignore (Enemies.add_hp (-poison) enemy);
+    if Enemies.check_alive enemy then begin
+      Enemies.set_block 0 enemy;
+      (match Enemies.get_intent enemy with
+      | Enemies.Attack damage ->
+          let final_dmg =
+            if Enemies.get_weaken enemy > 0 then
+              int_of_float (float_of_int damage *. 0.75)
+            else damage
+          in
+          deal_damage_to_player final_dmg state
+      | Enemies.Defend amount -> Enemies.set_block amount enemy
+      | Enemies.Pass -> ());
+      Enemies.tick_debuffs enemy
+    end
   end
 
 (** [use_card card state] performs the effect of the [card] during the player's
@@ -242,13 +259,16 @@ let use_card rng (c : Cards.t) (s : t) =
   let effects = get_card_effect c in
   if effects = [] then failwith "Unimplemented exception: no effects";
   let cost = get_card_energy c in
+  let needs_target =
+    List.exists
+      (function
+        | Attack, _ | Debuff _, _ -> true
+        | _ -> false)
+      effects
+  in
   if cost > get_energy s then Error "Not enough energy to play card"
-  else if
-    List.exists (fun (k, _) -> k = Attack) effects
-    && find_enemy s.enemies = None
-  then Error "No enemies available that can be targetted!"
-  else if List.exists (fun (k, _) -> k = Buff) effects then
-    Error "Unimplmented card type: Buff"
+  else if needs_target && find_enemy s.enemies = None then
+    Error "No enemies available that can be targetted!"
   else
     let apply_effect drawn (keyword, (value : float)) =
       match keyword with
@@ -257,19 +277,25 @@ let use_card rng (c : Cards.t) (s : t) =
           | None -> ()
           | Some target ->
               let damage =
-                Player.get_atk (get_player s) **. value |> int_of_float
+                (Player.get_atk s.player + s.atk_buff) **. value |> int_of_float
               in
               ignore (deal_damage_to_enemy damage target));
           drawn
       | Defend ->
-          s.block <- float_of_int s.block +. value |> int_of_float;
+          s.block <- s.block + int_of_float value;
           drawn
       | Heal ->
-          ignore (Player.add_hp (int_of_float value) (get_player s));
+          ignore (Player.add_hp (int_of_float value) s.player);
           drawn
       | Draw -> drawn @ draw_cards rng s (int_of_float value)
-      | Buff -> drawn
-      | Debuff d -> failwith "Unimplmented card type debuff"
+      | Buff ->
+          s.atk_buff <- s.atk_buff + int_of_float value;
+          drawn
+      | Debuff d ->
+          (match find_enemy s.enemies with
+          | None -> ()
+          | Some target -> Enemies.add_debuff d (int_of_float value) target);
+          drawn
     in
     let newly_drawn = List.fold_left apply_effect [] effects in
     mutate_energy s (get_energy s - cost);
@@ -351,6 +377,8 @@ let end_turn (rng : Random.State.t) (state : t) =
     draw_hand rng state default_cards_drawn_per_turn;
     List.iter (fun enemy -> execute_enemy_turn enemy state) state.enemies;
     state.block <- 0;
+    state.block <- 0;
+    state.atk_buff <- 0;
     state.energy <-
       default_energy_per_turn + Player.get_energy_bonus state.player;
     state.turn <- state.turn + 1;
