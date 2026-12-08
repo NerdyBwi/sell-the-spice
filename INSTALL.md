@@ -13,7 +13,7 @@ No extra system dependencies (beyond `opam`), external data files, assets, or ex
 Unzip the submitted code, or clone the repository:
 
 ```bash
-git clone [https://github.com/NerdyBwi/sell-the-spice.git](https://github.com/NerdyBwi/sell-the-spice.git)
+git clone https://github.com/NerdyBwi/sell-the-spice.git
 cd sell-the-spice
 ```
 
