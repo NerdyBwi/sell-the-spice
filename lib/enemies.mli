@@ -20,18 +20,6 @@ val init_enemies : Random.State.t -> int -> t list
 (** [init_enemies rng round] chooses one kind of enemy randomly using [rng] and
     initializes its stats scaled by [round]. *)
 
-val make_enemy : string -> int -> int -> int -> int -> t
-(** [make_enemy name hp atk def gold_drop scale] creates a custom enemy with
-    [name], starting [hp], base [atk], base [defense], base [gold_drop], and a
-    [scale] factor for deterministic testing. *)
-
-val _pull_enemy : int -> int -> t
-(** [pull_enemy difficulty index] pulls the enemy from the [difficulty] pool
-    located at [index]. For the [difficulty] field, input [0] for common
-    enemies, [1] for elite enemies, [2] for boss enemies. Intended for testing.
-    Will raise an [Invalid_argument] error if the index is out of bounds of the
-    pool. *)
-
 (* ============================================================================
    State functions
    ============================================================================ *)
@@ -101,3 +89,17 @@ val scale_turn : int -> t -> unit
 val get_gold_drop : Random.State.t -> t -> int
 (** [get_gold_drop rng enemy] is the amount of gold dropped when [enemy] is
     defeated. *)
+(* ============================================================================
+   Testing functions
+   ============================================================================ *)
+val make_enemy : string -> int -> int -> int -> int -> t
+(** Testing function [make_enemy name hp atk def gold_drop scale] creates a custom enemy with
+    [name], starting [hp], base [atk], base [defense], base [gold_drop], and a
+    [scale] factor for deterministic testing. *)
+
+val _pull_enemy : int -> int -> t
+(** Testing function [_pull_enemy difficulty index] pulls the enemy from the
+    [difficulty] pool located at [index]. For the [difficulty] field, input [0]
+    for common enemies, [1] for elite enemies, [2] for boss enemies. Intended
+    for testing. Will raise an [Invalid_argument] error if the index is out of
+    bounds of the pool. *)

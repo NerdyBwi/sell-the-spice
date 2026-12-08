@@ -8,6 +8,11 @@ let print_banner () =
 (** [print_section title] displays a section heading. *)
 let print_section title = Printf.printf "\n========== %s ==========\n" title
 
+(** [flush ()] just kinda flushes the terminal i guess. idk.*)
+let flush () =
+  print_endline "\027[2J\027[H";
+  flush stdout
+
 (** [print_stage stage total] displays the current stage. *)
 let print_stage stage total =
   Printf.printf "\n========== STAGE %d / %d ==========\n" stage total
@@ -40,8 +45,10 @@ let string_of_keyword = function
   | Cards.Heal -> "Heal"
   | Cards.Draw -> "Draw"
   | Cards.Buff -> "Buff"
-  | Cards.Debuff Cards.Poison -> "Poison"
-  | Cards.Debuff Cards.Weaken -> "Weaken"
+  | Cards.Debuff d -> (
+      match d with
+      | Poison -> "Poison"
+      | Weaken -> "Weaken")
 
 (** [print_card index card] displays a card's index, name, cost, and effect. *)
 let print_card index card =
@@ -98,7 +105,10 @@ let construct_hand_string cards =
   in
   let keyword_length_str k =
     let s = string_of_keyword k in
-    let longest_keyword = String.length "Attack" in
+    let longest_keyword =
+      (* "ATTACK" is length 6*)
+      String.length "Attack"
+    in
     l_string longest_keyword s
   in
   (* variable that controls how many cards can be displayed in a row *)

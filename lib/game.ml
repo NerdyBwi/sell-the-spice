@@ -81,6 +81,7 @@ let loop_shop rng title player =
 
       (match Shop.get_selected state with
       | None ->
+          Display.flush ();
           Display.print_shop player items mode;
           if status = Shop.Buying then Display.print_shop_inventory player;
           Display.print_shop_menu mode (List.length items)
@@ -88,6 +89,7 @@ let loop_shop rng title player =
           let name, item_type, _, price, details =
             List.nth items (selected - 1)
           in
+          Display.flush ();
           Display.print_shop_item_details name item_type price details;
           Display.print_message
             (if item_type = "Card" then
@@ -108,6 +110,7 @@ let loop_shop rng title player =
 (** [run_combat_encounter_with_enemies rng player enemies] runs a combat
     encounter against [enemies] and returns the updated player. *)
 let run_combat_encounter_with_enemies rng player enemies title =
+  Display.flush ();
   Display.print_section title;
   let combat = Combat.init_combat rng player enemies in
   let rec combat_loop () =
@@ -135,6 +138,7 @@ let run_combat_encounter_with_enemies rng player enemies title =
               Display.print_message "Press Enter to return to card selection.";
               ignore (read_line ())
           | _ -> Combat.run_combat rng combat (int_of_string_opt action)));
+      Display.flush ();
       combat_loop ())
   in
   combat_loop ();
@@ -142,7 +146,7 @@ let run_combat_encounter_with_enemies rng player enemies title =
   if not (Player.check_alive updated_player) then (
     Display.print_message
       "You were defeated. Press Enter to display the final combat information.";
-    ignore (read_line ());
+    let _ = read_line () in
     display_combat combat);
   Display.print_section "COMBAT OVER";
   print_endline "";
@@ -162,7 +166,7 @@ let run_combat_encounter_with_enemies rng player enemies title =
 let run_combat_encounter rng player =
   run_combat_encounter_with_enemies rng player
     (Enemies.init_enemies rng 1)
-    "COMBAT"
+    "COMBAT INITIATED"
 
 (** [run_boss_encounter rng player] runs the final boss encounter. *)
 let run_boss_encounter rng player =

@@ -25,24 +25,24 @@ type t = {
 let _make_card name energy effects = { name; energy; effects; id = -1337 }
 
 let common1 =
-  { name = "Attack"; energy = 0; effects = [ (Attack, 2.0) ]; id = 1 }
+  { name = "Attack"; energy = 1; effects = [ (Attack, 2.0) ]; id = 1 }
 
 let common2 =
-  { name = "Defend"; energy = 0; effects = [ (Defend, 4.0) ]; id = 2 }
+  { name = "Defend"; energy = 1; effects = [ (Defend, 4.0) ]; id = 2 }
 
 let common3 =
   {
     name = "Take a Breath";
     energy = 0;
-    effects = [ (Heal, 1.0); (Buff, 1.0) ];
+    effects = [ (Heal, 5.0); (Buff, 1.0) ];
     id = 3;
   }
 
 let common4 =
   {
     name = "Drawn Blade";
-    energy = 0;
-    effects = [ (Attack, 3.0); (Draw, 1.0) ];
+    energy = 1;
+    effects = [ (Attack, 1.0); (Draw, 1.0) ];
     id = 4;
   }
 
@@ -51,7 +51,7 @@ let common5 = { name = "Nick"; energy = 0; effects = [ (Attack, 1.0) ]; id = 5 }
 let common6 =
   {
     name = "Shield Bash";
-    energy = 0;
+    energy = 1;
     effects = [ (Attack, 1.0); (Defend, 5.0) ];
     id = 6;
   }
@@ -59,26 +59,21 @@ let common6 =
 let common7 =
   {
     name = "Poison Fumes";
-    energy = 0;
-    effects = [ (Debuff Poison, 8.0) ];
+    energy = 1;
+    effects = [ (Debuff Weaken, 12.0) ];
     id = 7;
   }
 
 let uncommon1 =
   {
     name = "Riposte";
-    energy = 0;
-    effects = [ (Attack, 2.0); (Defend, 8.0) ];
+    energy = 1;
+    effects = [ (Attack, 2.0); (Defend, 3.0) ];
     id = 8;
   }
 
 let uncommon2 =
-  {
-    name = "Guarded Strike";
-    energy = 0;
-    effects = [ (Attack, 4.0); (Defend, 5.0) ];
-    id = 9;
-  }
+  { name = "Heavy Strike"; energy = 2; effects = [ (Attack, 3.0) ]; id = 9 }
 
 let uncommon3 =
   { name = "Pot of Greed"; energy = 0; effects = [ (Draw, 2.0) ]; id = 10 }
@@ -90,7 +85,7 @@ let uncommon5 =
   {
     name = "Second Wind";
     energy = 0;
-    effects = [ (Buff, -1.0); (Heal, 5.0) ];
+    effects = [ (Buff, -1.0); (Heal, 15.0) ];
     id = 12;
   }
 
@@ -98,14 +93,14 @@ let uncommon6 =
   {
     name = "Paralytic Dart";
     energy = 0;
-    effects = [ (Attack, 0.1); (Debuff Weaken, 3.0) ];
+    effects = [ (Attack, 0.1); (Debuff Weaken, 5.0) ];
     id = 13;
   }
 
 let rare1 =
   {
     name = "Falling Star";
-    energy = 0;
+    energy = 3;
     effects = [ (Attack, 10.0); (Debuff Weaken, 2.0) ];
     id = 14;
   }
@@ -114,7 +109,7 @@ let rare2 =
   {
     name = "Camel Blessing";
     energy = 0;
-    effects = [ (Defend, 4.0); (Heal, 10.0) ];
+    effects = [ (Defend, 10.0); (Heal, 10.0) ];
     id = 15;
   }
 
@@ -122,18 +117,18 @@ let rare3 =
   {
     name = "Blood Ritual";
     energy = 0;
-    effects = [ (Heal, -3.0); (Buff, 10.0); (Draw, 2.0) ];
+    effects = [ (Heal, -20.0); (Buff, 5.0); (Draw, 2.0) ];
     id = 16;
   }
 
 let rare4 =
-  { name = "Bulwark"; energy = 0; effects = [ (Defend, 20.0) ]; id = 17 }
+  { name = "Bulwark"; energy = 2; effects = [ (Defend, 20.0) ]; id = 17 }
 
 let rare5 =
   {
     name = "Basilisk Poison";
-    energy = 0;
-    effects = [ (Debuff Poison, 15.0); (Debuff Weaken, 7.0) ];
+    energy = 2;
+    effects = [ (Debuff Weaken, 32.0); (Debuff Weaken, 7.0) ];
     id = 18;
   }
 
