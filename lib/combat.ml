@@ -276,23 +276,25 @@ let use_card rng (c : Cards.t) (s : t) =
           (match find_enemy s.enemies with
           | None -> ()
           | Some target ->
-              let damage = (Player.get_atk s.player + s.atk_buff) * value in
+              let damage =
+                (Player.get_atk s.player + s.atk_buff) **. value |> int_of_float
+              in
               ignore (deal_damage_to_enemy damage target));
           drawn
       | Defend ->
-          s.block <- s.block + value;
+          s.block <- s.block + int_of_float value;
           drawn
       | Heal ->
-          ignore (Player.add_hp value s.player);
+          ignore (Player.add_hp (int_of_float value) s.player);
           drawn
-      | Draw -> drawn @ draw_cards rng s value
+      | Draw -> drawn @ draw_cards rng s (int_of_float value)
       | Buff ->
-          s.atk_buff <- s.atk_buff + value;
+          s.atk_buff <- s.atk_buff + int_of_float value;
           drawn
       | Debuff d ->
           (match find_enemy s.enemies with
           | None -> ()
-          | Some target -> Enemies.add_debuff d value target);
+          | Some target -> Enemies.add_debuff d (int_of_float value) target);
           drawn
     in
     let newly_drawn = List.fold_left apply_effect [] effects in
