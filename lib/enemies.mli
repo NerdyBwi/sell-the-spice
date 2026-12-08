@@ -20,6 +20,12 @@ val init_enemies : Random.State.t -> int -> t list
 (** [init_enemies rng round] chooses one kind of enemy randomly using [rng] and
     initializes its stats scaled by [round]. *)
 
+val init_boss : Random.State.t -> int -> t list
+(** [init_boss rng round] chooses one kind of enemy randomly using [rng] and
+    initializes its stats scaled by [round]. 
+    
+    This enemy is guaranteed to be from the boss pool.*)
+
 (* ============================================================================
    State functions
    ============================================================================ *)

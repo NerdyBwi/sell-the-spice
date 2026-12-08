@@ -116,7 +116,9 @@ let loop_shop (rng : Random.State.t) (title : string) (player : Player.t) =
       Display.super_flush ();
       shop_loop updated_state (Some feedback_message)
   in
-  shop_loop shop None
+  let outcome = shop_loop shop None in
+  let _ = Player.add_hp 1000 player in
+  outcome
 
 (** [run_combat_encounter_with_enemies rng player enemies] runs a combat
     encounter against [enemies] and returns the updated player. *)
@@ -177,8 +179,8 @@ let run_combat_encounter rng player =
 
 (** [run_boss_encounter rng player] runs the final boss encounter. *)
 let run_boss_encounter rng player =
-  let boss = Enemies._pull_enemy 2 0 in
-  run_combat_encounter_with_enemies rng player [ boss ] "BOSS FIGHT"
+  let boss = Enemies.init_boss rng 10 in
+  run_combat_encounter_with_enemies rng player boss "BOSS FIGHT"
 
 (** [choose_encounter rng] randomly selects a shop (30%) or fight (70%) using
     [rng]. *)
@@ -227,7 +229,8 @@ let calculate_score player = Player.get_gold player + goods_value player
 (** [sell_all_goods player] displays the final selling phase. *)
 let sell_all_goods player =
   Display.weaker_flush ();
-  Display.print_selling_phase (goods_value player);
+  Display.print_selling_phase (goods_value player)
+    (not (Player.check_alive player));
   player
 
 (** [finish_game player] displays the final report. *)

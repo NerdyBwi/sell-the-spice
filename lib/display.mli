@@ -69,7 +69,7 @@ val print_reward : int -> unit
 val print_message : string -> unit
 (** [print_message message] displays a general message. *)
 
-val print_selling_phase : int -> unit
+val print_selling_phase : int -> bool -> unit
 (** [print_selling_phase goods_value] displays the value of held goods. *)
 
 val print_final_report : Player.t -> int -> unit

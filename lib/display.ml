@@ -348,11 +348,12 @@ let print_reward amount = Printf.printf "\nYou earned %d gold!\n" amount
 let print_message message = print_endline message
 
 (** [print_selling_phase goods_value] displays the score of the goods held. *)
-let print_selling_phase goods_value =
+let print_selling_phase goods_value do_death =
   print_section "FINAL SELLING PHASE";
   print_endline "";
   Printf.printf "Your goods add %d points to your score.\n" goods_value;
-  print_endline "The dead do no trade. (Goods have not been sold.)"
+  if do_death then
+    print_endline "The dead do no trade. (Goods have not been sold.)"
 
 (** [print_final_report player score] displays the final report. *)
 let print_final_report player score =

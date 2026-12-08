@@ -41,13 +41,21 @@ let slow_s = 0.025
 let enemy_pool =
   [|
     [|
-      ("Ghoul", [ 50.; 5.; 5.; 5. ], fast_s, 1);
-      ("Bandit", [ 85.; 10.; 2.; 10. ], fast_s, 1);
-      ("Sentient Cactus", [ 100.; 2.; 10.; 5. ], fast_s, 1);
+      ("Ghoul", [ 50.; 5.; 5.; 100. ], fast_s, 1);
+      ("Bandit", [ 85.; 10.; 2.; 120. ], fast_s, 1);
+      ("Angry Beggar", [ 50.; 5.; 0.; 70. ], fast_s, 2);
+      ("Sentient Cactus", [ 100.; 2.; 10.; 100. ], fast_s, 1);
     |];
-    [| ("Grave Robber", [ 150.; 10.; 10.; 20. ], fast_s, 1) |];
-    [| ("Raider Lord", [ 500.; 20.; 10.; 100. ], medium_s, 1) |];
-    (* joke enemies not intended to remain in the final game *)
+    [|
+      ("Grave Robber", [ 250.; 15.; 10.; 250. ], fast_s, 1);
+      ("Pack Bandit", [ 85.; 10.; 2.; 120. ], fast_s, 3);
+    |];
+    [|
+      ("Raider Lord", [ 600.; 20.; 10.; 1000. ], medium_s, 1);
+      ("The Great Sand Pit", [ 1000.; 5.; 10.; 1000. ], slow_s, 1);
+      ("Grave Pilferer", [ 200.; 8.; 10.; 500. ], medium_s, 3);
+    |];
+    (* joke enemies not intended to be accessible from the final game *)
     [|
       ("sandbag", [ 5000.; 0.; 0.; 0. ], 0., 1);
       ("jim", [ 67420.; 67420.; 67420.; 99. ], slow_s, 1);
@@ -110,6 +118,24 @@ let init_enemies rng round =
     Random.State.int_in_range rng ~min:0 ~max:(Array.length diff_pool - 1)
   in
   let name, hp, atk, def, gd, count = pull_enemy difficulty randval round in
+  let rec helper_init_enemy acc count =
+    if count > 0 then
+      helper_init_enemy
+        (make_enemy name hp (int_of_float atk) (int_of_float def) gd :: acc)
+        (count - 1)
+    else acc
+  in
+  helper_init_enemy [] count
+
+(** [init_enemies rng round] chooses one kind of enemy randomly using [rng] and
+    initializes its stats scaled by [round]. *)
+let init_boss rng round =
+  (* it's a bossu bro *)
+  let diff_pool = enemy_pool.(2) in
+  let randval =
+    Random.State.int_in_range rng ~min:0 ~max:(Array.length diff_pool - 1)
+  in
+  let name, hp, atk, def, gd, count = pull_enemy 2 randval round in
   let rec helper_init_enemy acc count =
     if count > 0 then
       helper_init_enemy
