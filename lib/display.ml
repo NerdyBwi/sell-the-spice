@@ -19,7 +19,7 @@ let print_player_stats player goods_value =
     (Player.get_max_hp player);
   Printf.printf "Damage: %d\n" (Player.get_atk player);
   Printf.printf "Gold: %d\n" (Player.get_gold player);
-  Printf.printf "Goods value: %d\n" goods_value
+  Printf.printf "Goods score: %d\n" goods_value
 
 (** [print_enemy enemy] displays the enemy's health, block, and intent. *)
 let print_enemy enemy =
@@ -331,11 +331,11 @@ let print_reward amount = Printf.printf "\nYou earned %d gold!\n" amount
 (** [print_message message] displays a general message. *)
 let print_message message = print_endline message
 
-(** [print_selling_phase goods_value] displays the value of the goods held. *)
+(** [print_selling_phase goods_value] displays the score of the goods held. *)
 let print_selling_phase goods_value =
   print_section "FINAL SELLING PHASE";
   print_endline "";
-  Printf.printf "Your goods are worth %d gold.\n" goods_value;
+  Printf.printf "Your goods add %d points to your score.\n" goods_value;
   print_endline "Goods have not been sold."
 
 (** [print_final_report player score] displays the final report. *)
