@@ -270,7 +270,7 @@ let use_card rng (c : Cards.t) (s : t) =
   else if needs_target && find_enemy s.enemies = None then
     Error "No enemies available that can be targetted!"
   else
-    let apply_effect drawn (keyword, value) =
+    let apply_effect drawn (keyword, (value : float)) =
       match keyword with
       | Attack ->
           (match find_enemy s.enemies with

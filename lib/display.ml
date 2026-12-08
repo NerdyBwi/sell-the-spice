@@ -45,18 +45,15 @@ let string_of_keyword = function
 
 (** [print_card index card] displays a card's index, name, cost, and effect. *)
 let print_card index card =
-  (* temporary implementation that ignores all effects after the first one *)
   let effects = Cards.get_card_effect card in
-
-  let keyword, amount =
-    match effects with
-    | [] -> failwith "Unimplemented multiple effects exception"
-    | h :: t -> h
-  in
-  Printf.printf "%d. %s (Cost: %d) - %s %d\n" index (Cards.get_card_name card)
-    (Cards.get_card_energy card)
-    (string_of_keyword keyword)
-    amount
+  match effects with
+  | [] -> failwith "Card has no effects"
+  | (keyword, amount) :: _ ->
+      Printf.printf "%d. %s (Cost: %d) - %s %g\n" index
+        (Cards.get_card_name card)
+        (Cards.get_card_energy card)
+        (string_of_keyword keyword)
+        amount
 
 (** [construct_hand_string cards] creates a string that represents the cards
     held by the player. An example is provided in a comment in the body of the
@@ -84,6 +81,12 @@ let construct_hand_string cards =
        the back. caps at 999 or -99 *)
     if i > 0 then min i 999 |> string_of_int |> l_string 3
     else max i (-99) |> string_of_int |> l_string 3
+  in
+  let three_fdigit_str (f : float) =
+    (* creates a 3 character long string out of any float, with spaces padded in
+       the back. caps at 999 or -99 *)
+    if f > 0. then min f 999. |> string_of_float |> l_string 3
+    else max f (-99.) |> string_of_float |> l_string 3
   in
   let rec entry_range i1 i2 l =
     (* returns the entries from i1 to i2 from l. if i1 > List.length l, then it
@@ -115,12 +118,12 @@ let construct_hand_string cards =
             | (eff, value) :: [] ->
                 (* one effect *)
                 l_string 2 (string_of_int counter)
-                ^ ") " ^ keyword_length_str eff ^ " " ^ three_digit_str value
+                ^ ") " ^ keyword_length_str eff ^ " " ^ three_fdigit_str value
                 ^ "  |"
             | (eff1, value1) :: rest ->
                 (* multiple effects *)
                 l_string 2 (string_of_int counter)
-                ^ ") " ^ keyword_length_str eff1 ^ " " ^ three_digit_str value1
+                ^ ") " ^ keyword_length_str eff1 ^ " " ^ three_fdigit_str value1
                 ^ "* |"
             | [] -> failwith "Card has no effect"
           in
@@ -177,93 +180,94 @@ let print_hand hand =
   | [] -> print_endline "No cards in hand."
   | cards -> print_endline (construct_hand_string cards)
 
-(** [print_card_details card] displays the name and numerical attributes of a
+(** [print_card_details card] displays the name, energy cost, and effects of a
     selected card. *)
 let print_card_details card =
   print_section "CARD INFO";
   Printf.printf "Name: %s\n" (Cards.get_card_name card);
-  print_endline "Attributes:";
+  Printf.printf "Energy cost: %d\n" (Cards.get_card_energy card);
+  print_endline "Effects:";
   List.iter
     (fun (keyword, amount) ->
-      Printf.printf "- %s: %d\n" (string_of_keyword keyword) amount)
+      Printf.printf "- %s: %g\n" (string_of_keyword keyword) amount)
     (Cards.get_card_effect card)
 
-(** [print_shop player items] displays the available shop items, each as a
-    block: its number and name, then for a good its score and any stat changes,
-    then its buying and selling prices. The [|] on the score line lines up with
-    the one on the price line. For example:
-    {[
-      6. Saffron
-         Score: 24    | +2 ATK, +15 Max HP
-         Buy: 40 gold | Sell: 24 gold
-    ]} *)
-let print_shop player items =
+(** [print_shop_item_details] displays the attributes of a selected shop item.
+*)
+let print_shop_item_details name item_type price details =
+  print_section "ITEM INFO";
+  Printf.printf "Name: %s\n" name;
+  Printf.printf "Type: %s\n" item_type;
+  Printf.printf "Price: %d gold\n" price;
+  match details with
+  | None -> ()
+  | Some (value, effects) ->
+      Printf.printf "%s: %d\n"
+        (if item_type = "Card" then "Energy cost" else "Score")
+        value;
+      print_endline "Effects:";
+      List.iter (fun effect_text -> Printf.printf "- %s\n" effect_text) effects
+
+(** [print_shop player items mode] displays the shop menu. *)
+let print_shop player items mode =
   print_section "SHOP STATUS";
-  print_endline "\nAvailable items:";
+  if mode = "Selling" then Printf.printf "Gold: %d\n" (Player.get_gold player);
+  print_endline
+    (if mode = "Selling" then "\nYour goods:" else "\nAvailable items:");
   match items with
   | [] -> print_endline "No items available."
   | items ->
       List.iteri
-        (fun i (name, buy_price, sell_price, details) ->
-          let number = Printf.sprintf "%d. " (i + 1) in
-          let indent = String.make (String.length number) ' ' in
-          let buy = Printf.sprintf "Buy: %d gold" buy_price in
-          let sell = Printf.sprintf "Sell: %d gold" sell_price in
-          let width =
-            match details with
-            | Some (score, _ :: _) ->
-                max (String.length buy)
-                  (String.length (Printf.sprintf "Score: %d" score))
-            | _ -> String.length buy
-          in
-          Printf.printf "\n%s%s\n" number name;
-          (match details with
-          | None -> ()
-          | Some (score, []) -> Printf.printf "%sScore: %d\n" indent score
-          | Some (score, effects) ->
-              Printf.printf "%s%-*s | %s\n" indent width
-                (Printf.sprintf "Score: %d" score)
-                (String.concat ", " effects));
-          Printf.printf "%s%-*s | %s\n" indent width buy sell)
+        (fun i (name, item_type, count, price, details) ->
+          if name = "EMPTY" then Printf.printf "\n%d. Empty slot\n" (i + 1)
+          else (
+            Printf.printf "\n%d. %s x%d\n" (i + 1) name count;
+            (match details with
+            | None -> ()
+            | Some (value, effects) ->
+                Printf.printf "   %s: %d\n"
+                  (if item_type = "Card" then "Energy cost" else "Score")
+                  value;
+                if effects <> [] then
+                  Printf.printf "   Effects: %s\n" (String.concat ", " effects));
+            Printf.printf "   Price: %d gold\n" price))
         items
 
-(** [print_shop_inventory player] displays the player's current cards and goods
-    inventory. *)
+(** [print_shop_inventory player] displays the player's current inventory. *)
 let print_shop_inventory player =
   print_section "YOUR INVENTORY";
   Printf.printf "Gold: %d\n" (Player.get_gold player);
-
   print_endline "\nCards:";
-  let deck = Player.get_deck player in
-  if Array.length deck = 0 then print_endline "No cards."
+  let cards = Player.get_deck player in
+  if Array.length cards = 0 then print_endline "No cards."
   else
-    Array.iteri
-      (fun i card ->
-        Printf.printf "%d. %s (Cost: %d)\n" (i + 1) (Cards.get_card_name card)
-          (Cards.get_card_energy card))
-      deck;
+    Array.iter
+      (fun card -> Printf.printf "- %s\n" (Cards.get_card_name card))
+      cards;
 
   print_endline "\nGoods:";
   let goods = Player.get_goods player in
   if Array.length goods = 0 then print_endline "No goods."
   else
     Array.iter
-      (fun (good, count) ->
-        Printf.printf "- %s x%d (Value: %d each)\n" (Goods.name good) count
-          (Goods.value good))
+      (fun (good, count) -> Printf.printf "- %s x%d\n" (Goods.name good) count)
       goods
 
 (** [print_shop_menu mode item_count] displays the current shop mode and
     available choices. *)
 let print_shop_menu mode _item_count =
   print_endline ("\nCurrent mode: " ^ mode);
-  print_endline "Choose 1-6 to buy an item.";
-  print_endline "7. Switch to Selling";
-  print_endline "0. Exit Shop/Sell";
+  print_endline "Choose a slot from 1-6.";
+  print_endline "";
+  Printf.printf "7. Switch to %s\n"
+    (if mode = "Buying" then "Selling" else "Buying");
+  if mode = "Selling" then (
+    print_endline "8. Previous page";
+    print_endline "9. Next page");
+  print_endline "0. Leave shop";
   print_endline "\nEnter your choice:"
 
-(** [print_buy_menu items] displays the available items and their prices. Each
-    item is represented by its name and buying price. *)
+(** [print_buy_menu items] displays the available items and their prices. *)
 let print_buy_menu items =
   print_section "BUY ITEMS";
   (match items with

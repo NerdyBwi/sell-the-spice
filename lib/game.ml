@@ -47,111 +47,63 @@ let display_combat combat =
       if not (Enemies.check_alive enemy) then Display.print_enemy_defeated enemy)
     enemies
 
+(** [shop_result_message result] displays feedback for a shop action. *)
+let shop_result_message = function
+  | Shop.Complete -> Display.print_shop_message "Action completed."
+  | Shop.Empty_slot -> Display.print_shop_message "That slot is empty."
+  | Shop.Not_enough_gold ->
+      Display.print_shop_message "You don't have enough gold."
+  | Shop.Not_enough_good ->
+      Display.print_shop_message "You don't have enough of that good."
+  | Shop.Not_sellable -> Display.print_shop_message "Cards cannot be sold."
+  | Shop.Invalid_action ->
+      Display.print_shop_message "Invalid choice. Try again."
+  | Shop.No_previous_page ->
+      Display.print_shop_message "You are already on the first page."
+  | Shop.No_next_page -> Display.print_shop_message "There are no more pages."
+
 (** [loop_shop rng title player] runs a shop encounter and returns the player
     after the player leaves the shop. *)
 let loop_shop rng title player =
   Display.print_section title;
-  let initial_shop = Shop.init_shop rng player in
-  let rec shop_loop shop_state last_message page =
-    if Shop.check_shop_status shop_state = Shop.Leaving then
-      shop_state.Shop.player
-    else (
-      (match last_message with
-      | Some message -> Display.print_shop_message message
-      | None -> ());
-      let items = Shop.get_all_data shop_state.Shop.shop in
-      let item_count = List.length items in
-      let status = Shop.check_shop_status shop_state in
-      match status with
-      | Shop.Buying ->
-          Display.print_shop shop_state.Shop.player items;
-          Display.print_shop_inventory shop_state.Shop.player;
-          Display.print_shop_menu "Buying" item_count;
-          let choice = read_line () |> String.trim in
-          let input =
-            match int_of_string_opt choice with
-            | Some number when number >= 1 && number <= item_count ->
-                Some (number - 1)
-            | Some 7 -> Some item_count
-            | Some 0 -> Some (item_count + 1)
-            | _ -> None
+  let shop = Shop.init_shop rng player in
+  let rec shop_loop state =
+    if Shop.get_status state = Shop.Leaving then player
+    else
+      let status = Shop.get_status state in
+      let mode =
+        match status with
+        | Shop.Buying -> "Buying"
+        | Shop.Selling -> "Selling"
+        | Shop.Leaving -> "Leaving"
+      in
+      let items = Shop.get_menu_data state in
+
+      (match Shop.get_selected state with
+      | None ->
+          Display.print_shop player items mode;
+          if status = Shop.Buying then Display.print_shop_inventory player;
+          Display.print_shop_menu mode (List.length items)
+      | Some selected ->
+          let name, item_type, _, price, details =
+            List.nth items (selected - 1)
           in
-          let updated_state, result = Shop.run_shop shop_state input in
-          let message =
-            match result with
-            | Shop.Complete -> "Action completed."
-            | Shop.Empty_slot -> "That slot is empty."
-            | Shop.Not_enough_gold -> "You don't have enough gold."
-            | Shop.Not_enough_good -> "You don't have that good to sell."
-            | Shop.Not_sellable -> "Cards cannot be sold."
-            | Shop.Invalid_action -> "Invalid choice. Try again."
-          in
-          shop_loop updated_state (Some message) page
-      | Shop.Selling -> (
-          let goods = Array.to_list (Player.get_goods shop_state.Shop.player) in
-          let page_count = max 1 ((List.length goods + 5) / 6) in
-          let current_page = min page (page_count - 1) in
-          let page_goods =
-            goods
-            |> List.mapi (fun index good -> (index, good))
-            |> List.filter (fun (index, _) ->
-                index >= current_page * 6 && index < (current_page + 1) * 6)
-          in
-          let sell_items =
-            List.map
-              (fun (_, (good, count)) ->
-                ( Printf.sprintf "%s x%d" (Goods.name good) count,
-                  Shop.sell_price good ))
-              page_goods
-          in
-          Display.print_sell_menu sell_items (current_page + 1) page_count
-            shop_state.Shop.player;
-          let choice = read_line () |> String.trim in
-          match int_of_string_opt choice with
-          | Some number when number >= 1 && number <= 6 -> (
-              let selected = List.nth_opt page_goods (number - 1) in
-              match selected with
-              | Some (_, (good, _)) ->
-                  let result =
-                    Player.remove_good_amount good 1 shop_state.Shop.player
-                  in
-                  let message =
-                    match result with
-                    | Error error -> error
-                    | Ok () -> (
-                        match
-                          Player.add_gold (Shop.sell_price good)
-                            shop_state.Shop.player
-                        with
-                        | Ok () -> "Sold one " ^ Goods.name good ^ "."
-                        | Error error -> error)
-                  in
-                  shop_loop shop_state (Some message) current_page
-              | None ->
-                  shop_loop shop_state (Some "No good in that slot.")
-                    current_page)
-          | Some 7 ->
-              let updated_state, _ =
-                Shop.run_shop shop_state (Some item_count)
-              in
-              shop_loop updated_state (Some "Switched to Buying.") 0
-          | Some 8 ->
-              shop_loop shop_state (Some "Next page.")
-                (min (page_count - 1) (current_page + 1))
-          | Some 9 ->
-              shop_loop shop_state (Some "Previous page.")
-                (max 0 (current_page - 1))
-          | Some 0 ->
-              let updated_state, _ =
-                Shop.run_shop shop_state (Some (item_count + 1))
-              in
-              shop_loop updated_state (Some "Leaving shop.") current_page
-          | _ ->
-              shop_loop shop_state (Some "Invalid choice. Try again.")
-                current_page)
-      | Shop.Leaving -> shop_state.Shop.player)
+          Display.print_shop_item_details name item_type price details;
+          Display.print_message
+            (if item_type = "Card" then
+               "\nPress 1 to confirm purchase or 0 to cancel."
+             else
+               "\n\
+                Choose 1 for 1x, 2 for 5x, 3 for 10x, 4 for 25x, 5 for 50x, or \
+                6 for 100x. Press 0 to go back."));
+
+      let input = read_line () |> String.trim in
+      let choice = int_of_string_opt input in
+      let updated_state, result = Shop.run_shop state choice in
+      shop_result_message result;
+      shop_loop updated_state
   in
-  shop_loop initial_shop None 0
+  shop_loop shop
 
 (** [run_combat_encounter_with_enemies rng player enemies] runs a combat
     encounter against [enemies] and returns the updated player. *)
