@@ -79,20 +79,23 @@ let loop_shop rng title player =
       in
       let items = Shop.get_menu_data state in
 
-      (* Always show the shop status and item details. *)
-      Display.print_shop player items mode;
-
       (match Shop.get_selected state with
-      | None -> Display.print_shop_menu mode (List.length items)
+      | None ->
+          Display.print_shop player items mode;
+          if status = Shop.Buying then Display.print_shop_inventory player;
+          Display.print_shop_menu mode (List.length items)
       | Some selected ->
-          let _, item_type, _, _, _ = List.nth items (selected - 1) in
+          let name, item_type, _, price, details =
+            List.nth items (selected - 1)
+          in
+          Display.print_shop_item_details name item_type price details;
           Display.print_message
             (if item_type = "Card" then
                "\nPress 1 to confirm purchase or 0 to cancel."
              else
                "\n\
-               \ Choose 1 for 1x, 2 for 5x, 3 for 10x, 4 for 25x, 5 for 50x, \
-                or 6 for 100x. Press 0 to go back."));
+                Choose 1 for 1x, 2 for 5x, 3 for 10x, 4 for 25x, 5 for 50x, or \
+                6 for 100x. Press 0 to go back."));
 
       let input = read_line () |> String.trim in
       let choice = int_of_string_opt input in
