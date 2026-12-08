@@ -34,7 +34,7 @@ let sell_price good =
   let rate_price =
     int_of_float (float_of_int (Goods.price good) *. sell_rate)
   in
-  min rate_price (Goods.value good)
+  min rate_price (Goods.score good)
 
 type t = {
   buy_menu : selection;
@@ -193,7 +193,7 @@ let get_menu_data shop =
               "Good",
               slot.count,
               slot.price,
-              Some (Goods.value good, Goods.effects good) )))
+              Some (Goods.score good, Goods.effects good) )))
 
 let remove_item shop index =
   let current_menu = get_current_menu shop in

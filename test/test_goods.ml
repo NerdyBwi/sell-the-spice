@@ -23,11 +23,11 @@ let catalog_tests =
       List.iter
         (fun g -> assert_bool "empty name" (Goods.name g <> ""))
         Goods.all );
-    ( "prices positive, values non-negative" >:: fun _ ->
+    ( "prices positive, scores non-negative" >:: fun _ ->
       List.iter
         (fun g ->
           assert_bool (Goods.name g ^ " price") (Goods.price g > 0);
-          assert_bool (Goods.name g ^ " value") (Goods.value g >= 0))
+          assert_bool (Goods.name g ^ " score") (Goods.score g >= 0))
         Goods.all );
   ]
 
@@ -76,25 +76,25 @@ let random_selection_tests =
         (fun () -> Goods.random_selection (rng 1) (-1)) );
   ]
 
-(* ---------- inventory_value ---------- *)
+(* ---------- inventory_score ---------- *)
 
-let inventory_value_tests =
+let inventory_score_tests =
   [
     ( "empty inventory is worth 0" >:: fun _ ->
-      assert_equal ~printer:pint 0 (Goods.inventory_value [||]) );
-    ( "single entry is value * count" >:: fun _ ->
+      assert_equal ~printer:pint 0 (Goods.inventory_score [||]) );
+    ( "single entry is score * count" >:: fun _ ->
       let saffron = find "Saffron" in
       assert_equal ~printer:pint
-        (3 * Goods.value saffron)
-        (Goods.inventory_value [| (saffron, 3) |]) );
+        (3 * Goods.score saffron)
+        (Goods.inventory_score [| (saffron, 3) |]) );
     ( "sums several entries" >:: fun _ ->
       let salt = find "Salt" and vanilla = find "Vanilla" in
       assert_equal ~printer:pint
-        ((5 * Goods.value salt) + (2 * Goods.value vanilla))
-        (Goods.inventory_value [| (salt, 5); (vanilla, 2) |]) );
+        ((5 * Goods.score salt) + (2 * Goods.score vanilla))
+        (Goods.inventory_score [| (salt, 5); (vanilla, 2) |]) );
     ( "zero count adds nothing" >:: fun _ ->
       assert_equal ~printer:pint 0
-        (Goods.inventory_value [| (find "Clove", 0) |]) );
+        (Goods.inventory_score [| (find "Clove", 0) |]) );
   ]
 
 (* ---------- to_string ---------- *)
@@ -192,7 +192,7 @@ let energy_tests =
     ( "Spice is a 75-gold, 0-score Rare good with +1 energy" >:: fun _ ->
       let spice = find "Spice" in
       assert_equal ~printer:pint 75 (Goods.price spice);
-      assert_equal ~printer:pint 0 (Goods.value spice);
+      assert_equal ~printer:pint 0 (Goods.score spice);
       assert_equal Goods.Rare (Goods.rarity spice);
       assert_equal ~printer:pint 1 (Goods.energy_bonus spice) );
     ( "no other good gives energy" >:: fun _ ->
@@ -215,5 +215,5 @@ let () =
   run_test_tt_main
     ("Goods"
     >::: catalog_tests @ of_name_tests @ random_selection_tests
-         @ inventory_value_tests @ to_string_tests @ bonus_tests @ rarity_tests
+         @ inventory_score_tests @ to_string_tests @ bonus_tests @ rarity_tests
          @ energy_tests)

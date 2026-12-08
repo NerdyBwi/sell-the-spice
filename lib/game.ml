@@ -18,7 +18,7 @@ let initial_starting_cards_count = 3
 
 (** [goods_value player] calculates the total value of the goods currently held
     by [player]. *)
-let goods_value player = Goods.inventory_value (Player.get_goods player)
+let goods_value player = Goods.inventory_score (Player.get_goods player)
 
 (** [display_stats player] displays the player's current statistics. *)
 let display_stats player =
