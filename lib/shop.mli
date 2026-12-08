@@ -108,6 +108,6 @@ val run_shop : t -> int option -> t * transaction_result
     v}
     For goods (buys/sell count):
     {v
-    1: 1x | 2: 5x | 3: 10x | 4: 25x | 5: 50x | 6: 100x
+    1: 1x | 2: 2x | 3: 3x | 4: 5x | 5: 10x | 6: 25x
     0: Cancels transaction
     v}*)
