@@ -34,7 +34,7 @@ val sell_rate : float
 
 val sell_price : Goods.t -> int
 (** [sell_price g] is the gold paid for one [g]: 80% of [Goods.price g], rounded
-    down and capped at [Goods.value g]. *)
+    down and capped at [Goods.score g]. *)
 
 val init_shop : Random.State.t -> Player.t -> t
 (** [init_shop] takes in rng seed to generate shop *)

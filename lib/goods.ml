@@ -3,15 +3,15 @@ type rarity =
   | Uncommon
   | Rare
 
-(* AF: [{ name; description; price; value }] is the kind of good called [name],
-   costing [price] gold to buy and adding [value] to the final score. RI: [name]
-   is non-empty, [price > 0], [value >= 0]. No two goods in [all] share a
-   [name]. *)
+(* AF: [{ name; description; price; score }] is the kind of good called [name],
+   costing [price] gold to buy and adding [score] points to the final score.
+   RI: [name] is non-empty, [price > 0], [score >= 0]. No two goods in [all]
+   share a [name]. *)
 type t = {
   name : string;
   description : string;
   price : int;
-  value : int;
+  score : int;
   atk_bonus : int;
   hp_bonus : int;
   energy_bonus : int;
@@ -21,7 +21,7 @@ type t = {
 let name g = g.name
 let description g = g.description
 let price g = g.price
-let value g = g.value
+let score g = g.score
 let atk_bonus g = g.atk_bonus
 let hp_bonus g = g.hp_bonus
 let energy_bonus g = g.energy_bonus
@@ -34,7 +34,7 @@ let salt =
     name = "Salt";
     description = "Cheap and everywhere, but it adds up.";
     price = 5;
-    value = 7;
+    score = 7;
     atk_bonus = 0;
     hp_bonus = 0;
     energy_bonus = 0;
@@ -46,7 +46,7 @@ let pepper =
     name = "Black Pepper";
     description = "A sailor's staple. Sells steadily.";
     price = 10;
-    value = 14;
+    score = 14;
     atk_bonus = 0;
     hp_bonus = 0;
     energy_bonus = 0;
@@ -58,7 +58,7 @@ let turmeric =
     name = "Turmeric";
     description = "Golden powder that stains everything.";
     price = 15;
-    value = 21;
+    score = 21;
     atk_bonus = 0;
     hp_bonus = 0;
     energy_bonus = 0;
@@ -70,7 +70,7 @@ let cinnamon =
     name = "Cinnamon";
     description = "Curled bark with a sweet, warm smell.";
     price = 20;
-    value = 28;
+    score = 28;
     atk_bonus = 0;
     hp_bonus = 0;
     energy_bonus = 0;
@@ -82,7 +82,7 @@ let nutmeg =
     name = "Nutmeg";
     description = "Once worth more than its weight in gold.";
     price = 20;
-    value = 16;
+    score = 16;
     atk_bonus = 1;
     hp_bonus = 0;
     energy_bonus = 0;
@@ -94,7 +94,7 @@ let cardamom =
     name = "Cardamom";
     description = "Green pods prized by every merchant.";
     price = 20;
-    value = 16;
+    score = 16;
     atk_bonus = 0;
     hp_bonus = 15;
     energy_bonus = 0;
@@ -106,7 +106,7 @@ let clove =
     name = "Clove";
     description = "Tiny dried buds with a sharp bite.";
     price = 25;
-    value = 42;
+    score = 42;
     atk_bonus = 0;
     hp_bonus = 0;
     energy_bonus = 0;
@@ -118,7 +118,7 @@ let star_anise =
     name = "Star Anise";
     description = "Pretty to look at. Buyers are fickle.";
     price = 25;
-    value = 20;
+    score = 20;
     atk_bonus = 1;
     hp_bonus = 5;
     energy_bonus = 0;
@@ -130,7 +130,7 @@ let vanilla =
     name = "Vanilla";
     description = "Slow to grow and hard to come by.";
     price = 40;
-    value = 80;
+    score = 80;
     atk_bonus = 0;
     hp_bonus = 0;
     energy_bonus = 0;
@@ -142,7 +142,7 @@ let saffron =
     name = "Saffron";
     description = "Red threads picked by hand. Said to steady a fighter's hand.";
     price = 40;
-    value = 24;
+    score = 24;
     atk_bonus = 2;
     hp_bonus = 15;
     energy_bonus = 0;
@@ -155,7 +155,7 @@ let spice =
     description =
       "The legendary blend. Every merchant wants it; few have seen it.";
     price = 75;
-    value = 0;
+    score = 0;
     atk_bonus = 0;
     hp_bonus = 0;
     energy_bonus = 1;
@@ -226,8 +226,8 @@ let random_selection rng n =
     in
     fill 0
 
-let inventory_value inv =
-  Array.fold_left (fun total (g, count) -> total + (g.value * count)) 0 inv
+let inventory_score inv =
+  Array.fold_left (fun total (g, count) -> total + (g.score * count)) 0 inv
 
 let inventory_bonuses inv =
   Array.fold_left

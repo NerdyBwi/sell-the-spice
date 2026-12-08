@@ -22,11 +22,11 @@ let good name =
   | Some g -> g
   | None -> failwith ("test setup: no good named " ^ name)
 
-let saffron = good "Saffron" (* price 40, value 24, +2 atk, +15 HP *)
-let salt = good "Salt" (* price 5, value 7 *)
-let pepper = good "Black Pepper" (* price 10, value 14 *)
-let clove = good "Clove" (* price 25, value 42 *)
-let vanilla = good "Vanilla" (* price 40, value 80 *)
+let saffron = good "Saffron" (* price 40, score 24, +2 atk, +15 HP *)
+let salt = good "Salt" (* price 5, score 7 *)
+let pepper = good "Black Pepper" (* price 10, score 14 *)
+let clove = good "Clove" (* price 25, score 42 *)
+let vanilla = good "Vanilla" (* price 40, score 80 *)
 
 (* A fresh player: 100 hp, 10 atk, 50 gold, 5 deck slots, 3 goods slots. *)
 let fresh () = Player.init_player "Tester" 100 10 50 5 3
@@ -317,13 +317,13 @@ let size_tests =
 
 let score_tests =
   [
-    ( "inventory_value of get_goods matches hand total" >:: fun _ ->
+    ( "inventory_score of get_goods matches hand total" >:: fun _ ->
       let p = fresh () in
       add p salt 5;
       add p vanilla 2;
       assert_equal ~printer:pint
-        ((5 * Goods.value salt) + (2 * Goods.value vanilla))
-        (Goods.inventory_value (Player.get_goods p)) );
+        ((5 * Goods.score salt) + (2 * Goods.score vanilla))
+        (Goods.inventory_score (Player.get_goods p)) );
   ]
 
 (* ---------- Goods bonuses applied to the player ---------- *)

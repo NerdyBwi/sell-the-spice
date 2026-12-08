@@ -26,8 +26,9 @@ val description : t -> string
 val price : t -> int
 (** [price g] is the gold cost to buy one [g] in a shop. Always positive. *)
 
-val value : t -> int
-(** [value g] is how much one [g] adds to the final score. Never negative. *)
+val score : t -> int
+(** [score g] is how many points one [g] adds to the final score. Never
+    negative. *)
 
 val all : t list
 (** [all] is every good in the game, cheapest first, with no duplicates. *)
@@ -44,8 +45,8 @@ val random_selection : Random.State.t -> int -> t list
     rarity is used instead. Two states created from the same seed give the same
     result. Raises [Invalid_argument] if [n < 0]. *)
 
-val inventory_value : (t * int) array -> int
-(** [inventory_value inv] is the sum of [value g * count] over every
+val inventory_score : (t * int) array -> int
+(** [inventory_score inv] is the sum of [score g * count] over every
     [(g, count)] in [inv]; [0] for an empty array. Takes the shape that
     [Player.get_goods] returns. *)
 
