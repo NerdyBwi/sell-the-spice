@@ -69,7 +69,7 @@ From `sell-the-spice/`, start a deterministic run:
 dune exec bin/main.exe -- 42
 ```
 
-1. When prompted for your merchant's name, enter `Camel Guy`. You should see the welcome banner, seed `42`, your starting stats, and the opening shop displaying 6 numbered items with their buy/sell prices.
+1. When prompted for your merchant's name, enter `Camel Guy`. While pressing `Enter` to continue whenever prompted, you should see the welcome banner, seed `42`, your starting stats, and the opening shop displaying 6 numbered items with their buy/sell prices.
 2. Enter `1` (and `1` again when prompted to confirm) to purchase an item. Your gold should decrease and the item is added to your deck or goods inventory. Enter `0` to exit the shop and enter the first combat stage.
 3. In combat, you should see your health/attack, the enemy's health/block/intent, your remaining energy, turn count, and your numbered hand of cards.
 4. Enter `1` to select the first card and inspect its attributes, then enter `1` again to play it (or `2` to cancel). Your energy should drop by the card's cost and its effect should apply to the enemy or your stats.
@@ -86,7 +86,7 @@ All OUnit2 tests should compile and pass.
 
 Verified on a fresh clone and a fresh OPAM switch by a teammate other than the author of these instructions:
 
-- **Tester:** `<Teammate Name (NetID)>`
-- **Operating System:** `<OS and version>`
-- **OCaml Version:** `<e.g., 5.3.0>`
-- **Result:** `<Built, passed dune test, and completed the example run>`
+- **Tester:** `Brian Chen (bc544)`
+- **Operating System:** `MacOS 27.2.1`
+- **OCaml Version:** `5.3.0`
+- **Result:** `Built, passed dune test, and completed the example run`
