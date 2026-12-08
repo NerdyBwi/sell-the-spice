@@ -78,5 +78,10 @@ val print_final_report : Player.t -> int -> unit
 val print_goodbye : unit -> unit
 (** [print_goodbye ()] displays the closing message. *)
 
-val flush : unit -> unit
+val weaker_flush : unit -> unit
 (** [flush ()] does the thing from A3 camel assignment to clean up the terminal.*)
+
+val super_flush : unit -> unit
+(** [super_flush ()] does the thing from A3 camel assignment to clean up the
+    terminal. and also prints a lot of end newlines to force the terminal to
+    create space for the new screen.*)

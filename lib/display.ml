@@ -9,8 +9,14 @@ let print_banner () =
 let print_section title = Printf.printf "\n========== %s ==========\n" title
 
 (** [flush ()] just kinda flushes the terminal i guess. idk.*)
-let flush () =
+let weaker_flush () =
   print_endline "\027[2J\027[H";
+  flush stdout
+
+(** [super_flush ()] just prints a ton of newlines to create a buffer.*)
+let super_flush () =
+  print_endline (String.make 2000 '\n');
+  print_string "\027[H\n";
   flush stdout
 
 (** [print_stage stage total] displays the current stage. *)
@@ -346,7 +352,7 @@ let print_selling_phase goods_value =
   print_section "FINAL SELLING PHASE";
   print_endline "";
   Printf.printf "Your goods add %d points to your score.\n" goods_value;
-  print_endline "Goods have not been sold."
+  print_endline "The dead do no trade. (Goods have not been sold.)"
 
 (** [print_final_report player score] displays the final report. *)
 let print_final_report player score =
