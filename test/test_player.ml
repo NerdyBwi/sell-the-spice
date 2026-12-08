@@ -231,12 +231,12 @@ let sell_tests =
         (50 + (2 * Goods.price saffron))
         (Player.get_gold p);
       assert_equal ~printer:pint 1 (count p saffron) );
-    ( "sell_good_amount at 0.5 rounds down" >:: fun _ ->
+    ( "sell_good_amount rounds down" >:: fun _ ->
       let p = fresh () in
       add p salt 3;
-      (* 3 * 5 * 0.5 = 7.5 -> 7 *)
-      ok (Player.sell_good_amount salt 0.5 3 p);
-      assert_equal ~printer:pint 57 (Player.get_gold p);
+      (* 3 * 4 * 0.8 = 9.6 *)
+      ok (Player.sell_good_amount salt 0.8 3 p);
+      assert_equal ~printer:pint 59 (Player.get_gold p);
       assert_equal ~printer:pint 0 (count p salt) );
     ( "sell_good sells the whole stack for gold" >:: fun _ ->
       let p = fresh () in

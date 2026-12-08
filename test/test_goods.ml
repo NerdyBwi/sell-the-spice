@@ -189,10 +189,10 @@ let rarity_tests =
 
 let energy_tests =
   [
-    ( "Spice is a 75-gold, 0-score Rare good with +1 energy" >:: fun _ ->
+    ( "Spice is a 125-gold, 100-score Rare good with +1 energy" >:: fun _ ->
       let spice = find "Spice" in
-      assert_equal ~printer:pint 75 (Goods.price spice);
-      assert_equal ~printer:pint 0 (Goods.score spice);
+      assert_equal ~printer:pint 125 (Goods.price spice);
+      assert_equal ~printer:pint 100 (Goods.score spice);
       assert_equal Goods.Rare (Goods.rarity spice);
       assert_equal ~printer:pint 1 (Goods.energy_bonus spice) );
     ( "no other good gives energy" >:: fun _ ->
