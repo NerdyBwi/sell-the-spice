@@ -105,8 +105,8 @@ let loop_shop (rng : Random.State.t) (title : string) (player : Player.t) =
                "\nPress 1 to confirm purchase or 0 to cancel."
              else
                "\n\
-                Choose 1 for 1x, 2 for 5x, 3 for 10x, 4 for 25x, 5 for 50x, or \
-                6 for 100x. Press 0 to go back."));
+                Choose 1 for 1x, 2 for 2x, 3 for 3x, 4 for 5x, 5 for 10x, or 6 \
+                for 25x. Press 0 to go back."));
 
       let input = read_line () |> String.trim in
       let choice = int_of_string_opt input in

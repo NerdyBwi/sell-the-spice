@@ -4,9 +4,9 @@ type rarity =
   | Rare
 
 (* AF: [{ name; description; price; score }] is the kind of good called [name],
-   costing [price] gold to buy and adding [score] points to the final score.
-   RI: [name] is non-empty, [price > 0], [score >= 0]. No two goods in [all]
-   share a [name]. *)
+   costing [price] gold to buy and adding [score] points to the final score. RI:
+   [name] is non-empty, [price > 0], [score >= 0]. No two goods in [all] share a
+   [name]. *)
 type t = {
   name : string;
   description : string;
@@ -33,7 +33,7 @@ let salt =
   {
     name = "Salt";
     description = "Cheap and everywhere, but it adds up.";
-    price = 5;
+    price = 4;
     score = 7;
     atk_bonus = 0;
     hp_bonus = 0;
@@ -45,7 +45,7 @@ let pepper =
   {
     name = "Black Pepper";
     description = "A sailor's staple. Sells steadily.";
-    price = 10;
+    price = 8;
     score = 14;
     atk_bonus = 0;
     hp_bonus = 0;
@@ -70,9 +70,9 @@ let cinnamon =
     name = "Cinnamon";
     description = "Curled bark with a sweet, warm smell.";
     price = 20;
-    score = 28;
+    score = 20;
     atk_bonus = 0;
-    hp_bonus = 0;
+    hp_bonus = 5;
     energy_bonus = 0;
     rarity = Common;
   }
@@ -81,8 +81,8 @@ let nutmeg =
   {
     name = "Nutmeg";
     description = "Once worth more than its weight in gold.";
-    price = 20;
-    score = 16;
+    price = 30;
+    score = 12;
     atk_bonus = 1;
     hp_bonus = 0;
     energy_bonus = 0;
@@ -117,8 +117,8 @@ let star_anise =
   {
     name = "Star Anise";
     description = "Pretty to look at. Buyers are fickle.";
-    price = 25;
-    score = 20;
+    price = 45;
+    score = 30;
     atk_bonus = 1;
     hp_bonus = 5;
     energy_bonus = 0;
@@ -141,8 +141,8 @@ let saffron =
   {
     name = "Saffron";
     description = "Red threads picked by hand. Said to steady a fighter's hand.";
-    price = 40;
-    score = 24;
+    price = 80;
+    score = 40;
     atk_bonus = 2;
     hp_bonus = 15;
     energy_bonus = 0;
@@ -154,10 +154,10 @@ let spice =
     name = "Spice";
     description =
       "The legendary blend. Every merchant wants it; few have seen it.";
-    price = 75;
-    score = 0;
+    price = 125;
+    score = 100;
     atk_bonus = 0;
-    hp_bonus = 0;
+    hp_bonus = 25;
     energy_bonus = 1;
     rarity = Rare;
   }

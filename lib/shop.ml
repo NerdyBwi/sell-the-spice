@@ -53,19 +53,23 @@ let randomize_price price seed =
 let slot_init slot_item cost num =
   Some { item = slot_item; price = cost; count = num }
 
+let base_common_price = 30
+let base_uncommon_price = 50
+let base_rare_price = 100
+
 let create_card_slot rarity seed =
   match rarity with
   | Cards.Common ->
       let common_card = Cards.(generate_card rarity seed) in
-      let card_price = randomize_price 50 seed in
+      let card_price = randomize_price base_common_price seed in
       slot_init (Cards common_card) card_price 1
   | Cards.Uncommon ->
       let uncommon_card = Cards.(generate_card rarity seed) in
-      let card_price = randomize_price 75 seed in
+      let card_price = randomize_price base_uncommon_price seed in
       slot_init (Cards uncommon_card) card_price 1
   | Cards.Rare ->
       let rare_card = Cards.(generate_card rarity seed) in
-      let card_price = randomize_price 150 seed in
+      let card_price = randomize_price base_rare_price seed in
       slot_init (Cards rare_card) card_price 1
 
 let group_array array group_size =
@@ -315,12 +319,11 @@ let run_shop shop_instance input_option =
                   else (shop_instance, Invalid_action)
               | Goods _ ->
                   if input = 1 then run_transaction shop_instance select 1
-                  else if input = 2 then run_transaction shop_instance select 5
-                  else if input = 3 then run_transaction shop_instance select 10
-                  else if input = 4 then run_transaction shop_instance select 25
-                  else if input = 5 then run_transaction shop_instance select 50
-                  else if input = 6 then
-                    run_transaction shop_instance select 100
+                  else if input = 2 then run_transaction shop_instance select 2
+                  else if input = 3 then run_transaction shop_instance select 3
+                  else if input = 4 then run_transaction shop_instance select 5
+                  else if input = 5 then run_transaction shop_instance select 10
+                  else if input = 6 then run_transaction shop_instance select 25
                   else if input = 0 then (
                     shop_instance.selected <- None;
                     (shop_instance, Complete))

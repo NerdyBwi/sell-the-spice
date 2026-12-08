@@ -73,7 +73,7 @@ let uncommon1 =
   }
 
 let uncommon2 =
-  { name = "Heavy Strike"; energy = 2; effects = [ (Attack, 3.0) ]; id = 9 }
+  { name = "Heavy Strike"; energy = 2; effects = [ (Attack, 4.0) ]; id = 9 }
 
 let uncommon3 =
   { name = "Pot of Greed"; energy = 0; effects = [ (Draw, 2.0) ]; id = 10 }
@@ -85,7 +85,7 @@ let uncommon5 =
   {
     name = "Second Wind";
     energy = 0;
-    effects = [ (Buff, -1.0); (Heal, 15.0) ];
+    effects = [ (Buff, -2.0); (Heal, 15.0) ];
     id = 12;
   }
 
@@ -101,7 +101,7 @@ let rare1 =
   {
     name = "Falling Star";
     energy = 3;
-    effects = [ (Attack, 10.0); (Debuff Weaken, 2.0) ];
+    effects = [ (Attack, 10.0); (Buff, -5.0) ];
     id = 14;
   }
 
@@ -109,7 +109,7 @@ let rare2 =
   {
     name = "Camel Blessing";
     energy = 0;
-    effects = [ (Defend, 10.0); (Heal, 10.0) ];
+    effects = [ (Defend, 5.0); (Heal, 10.0) ];
     id = 15;
   }
 
@@ -128,7 +128,7 @@ let rare5 =
   {
     name = "Basilisk Poison";
     energy = 2;
-    effects = [ (Debuff Weaken, 32.0); (Debuff Weaken, 7.0) ];
+    effects = [ (Debuff Poison, 32.0); (Debuff Weaken, 3.0) ];
     id = 18;
   }
 

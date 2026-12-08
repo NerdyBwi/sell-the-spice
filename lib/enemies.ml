@@ -58,8 +58,8 @@ let enemy_pool =
     (* joke enemies not intended to be accessible from the final game *)
     [|
       ("sandbag", [ 5000.; 0.; 0.; 0. ], 0., 1);
-      ("jim", [ 67420.; 67420.; 67420.; 99. ], slow_s, 1);
-      ("jimender", [ 67421.; 67421.; 67421.; 100. ], medium_s, 1);
+      ("jim", [ 67420.; 67420.; 67420.; 999. ], slow_s, 1);
+      ("jimender", [ 67421.; 67421.; 67421.; 10000. ], medium_s, 1);
     |];
   |]
 
