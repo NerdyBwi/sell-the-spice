@@ -41,17 +41,17 @@ let slow_s = 0.025
 let enemy_pool =
   [|
     [|
-      ("Ghoul", [ 50.; 5.; 5.; 5. ], fast_s, 1);
-      ("Bandit", [ 85.; 10.; 2.; 10. ], fast_s, 1);
-      ("Sentient Cactus", [ 100.; 2.; 10.; 5. ], fast_s, 1);
+      ("Ghoul", [ 50.; 5.; 5.; 25. ], fast_s, 1);
+      ("Bandit", [ 85.; 10.; 2.; 40. ], fast_s, 1);
+      ("Sentient Cactus", [ 100.; 2.; 10.; 50. ], fast_s, 1);
     |];
-    [| ("Grave Robber", [ 150.; 10.; 10.; 20. ], fast_s, 1) |];
-    [| ("Raider Lord", [ 500.; 20.; 10.; 100. ], medium_s, 1) |];
+    [| ("Grave Robber", [ 150.; 10.; 10.; 200. ], fast_s, 1) |];
+    [| ("Raider Lord", [ 500.; 20.; 10.; 500. ], medium_s, 1) |];
     (* joke enemies not intended to remain in the final game *)
     [|
       ("sandbag", [ 5000.; 0.; 0.; 0. ], 0., 1);
-      ("jim", [ 67420.; 67420.; 67420.; 99. ], slow_s, 1);
-      ("jimender", [ 67421.; 67421.; 67421.; 100. ], medium_s, 1);
+      ("jim", [ 67420.; 67420.; 67420.; 999. ], slow_s, 1);
+      ("jimender", [ 67421.; 67421.; 67421.; 10000. ], medium_s, 1);
     |];
   |]
 
