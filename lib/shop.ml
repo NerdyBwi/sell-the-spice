@@ -319,12 +319,11 @@ let run_shop shop_instance input_option =
                   else (shop_instance, Invalid_action)
               | Goods _ ->
                   if input = 1 then run_transaction shop_instance select 1
-                  else if input = 2 then run_transaction shop_instance select 5
-                  else if input = 3 then run_transaction shop_instance select 10
-                  else if input = 4 then run_transaction shop_instance select 25
-                  else if input = 5 then run_transaction shop_instance select 50
-                  else if input = 6 then
-                    run_transaction shop_instance select 100
+                  else if input = 2 then run_transaction shop_instance select 2
+                  else if input = 3 then run_transaction shop_instance select 3
+                  else if input = 4 then run_transaction shop_instance select 5
+                  else if input = 5 then run_transaction shop_instance select 10
+                  else if input = 6 then run_transaction shop_instance select 25
                   else if input = 0 then (
                     shop_instance.selected <- None;
                     (shop_instance, Complete))
