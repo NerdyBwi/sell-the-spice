@@ -250,23 +250,26 @@ let use_card rng (c : Cards.t) (s : t) =
   else if List.exists (fun (k, _) -> k = Buff) effects then
     Error "Unimplmented card type: Buff"
   else
-    let apply_effect drawn (keyword, value) =
+    let apply_effect drawn (keyword, (value : float)) =
       match keyword with
       | Attack ->
           (match find_enemy s.enemies with
           | None -> ()
           | Some target ->
-              let damage = Player.get_atk (get_player s) * value in
+              let damage =
+                Player.get_atk (get_player s) **. value |> int_of_float
+              in
               ignore (deal_damage_to_enemy damage target));
           drawn
       | Defend ->
-          s.block <- s.block + value;
+          s.block <- float_of_int s.block +. value |> int_of_float;
           drawn
       | Heal ->
-          ignore (Player.add_hp value (get_player s));
+          ignore (Player.add_hp (int_of_float value) (get_player s));
           drawn
-      | Draw -> drawn @ draw_cards rng s value
+      | Draw -> drawn @ draw_cards rng s (int_of_float value)
       | Buff -> drawn
+      | Debuff d -> failwith "Unimplmented card type debuff"
     in
     let newly_drawn = List.fold_left apply_effect [] effects in
     mutate_energy s (get_energy s - cost);
