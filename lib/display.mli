@@ -41,6 +41,8 @@ val print_shop :
 (** [print_shop player items mode] displays the available items or the goods
     being sold, including their energy costs or scores and effects. *)
 
+val print_shop_inventory : Player.t -> unit
+
 val print_shop_menu : string -> int -> unit
 (** [print_shop_menu mode item_count] displays the current shop mode and
     navigation options. *)
