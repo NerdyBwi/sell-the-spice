@@ -1,7 +1,22 @@
 # Sell the Spice!
 Roguelike turn based deckbuilder game themed around being a merchant aiming to make a profit through long distance travel and trading.
 
-# Initial responsibilities:
+## Team \#4: "Learn Haskell"
+
+- Anish Dhawan (`akd82`)
+- Brian Chen (`bc544`)
+- Gabe Xu (`gx57`)
+- Nuo Xiang Yan (`ny227`)
+- Owen Dong (`od89`)
+
+**Repository:** <https://github.com/NerdyBwi/sell-the-spice>
+
+## Getting Started
+
+See [INSTALL.md](INSTALL.md) for installation, build, gameplay, and testing (`dune test`) instructions.
+
+## Module Responsibilities
+
 **Shop:** Nuo Xiang Yan (ny227), Owen (od89)
 > Handles cards and goods being contained in a shop. Manages taking items in and out of the shop.
 
