@@ -44,7 +44,7 @@ let string_of_keyword = function
   | Cards.Defend -> "Defend"
   | Cards.Heal -> "Heal"
   | Cards.Draw -> "Draw"
-  | Cards.Buff -> "Buff"
+  | Cards.Buff -> "ATK up"
   | Cards.Debuff d -> (
       match d with
       | Poison -> "Poison"
