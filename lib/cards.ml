@@ -60,7 +60,7 @@ let common7 =
   {
     name = "Poison Fumes";
     energy = 1;
-    effects = [ (Debuff Weaken, 12.0) ];
+    effects = [ (Debuff Poison, 12.0) ];
     id = 7;
   }
 

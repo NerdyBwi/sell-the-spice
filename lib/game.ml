@@ -34,6 +34,13 @@ let add_starting_cards player rng =
     | Error message -> failwith message
   done
 
+(**[input_wait ()] creates a message that waits for a user to input a new line,
+   then ignores the user's input.*)
+let input_wait () =
+  Display.print_message "Press Enter to continue.\n";
+  let _ = read_line () in
+  ()
+
 (** [display_combat combat] displays the current combat status and any defeated
     enemies. *)
 let display_combat combat =
@@ -49,25 +56,27 @@ let display_combat combat =
 
 (** [shop_result_message result] displays feedback for a shop action. *)
 let shop_result_message = function
-  | Shop.Complete -> Display.print_shop_message "Action completed."
-  | Shop.Empty_slot -> Display.print_shop_message "That slot is empty."
-  | Shop.Not_enough_gold ->
-      Display.print_shop_message "You don't have enough gold."
-  | Shop.Not_enough_good ->
-      Display.print_shop_message "You don't have enough of that good."
-  | Shop.Not_sellable -> Display.print_shop_message "Cards cannot be sold."
-  | Shop.Invalid_action ->
-      Display.print_shop_message "Invalid choice. Try again."
-  | Shop.No_previous_page ->
-      Display.print_shop_message "You are already on the first page."
-  | Shop.No_next_page -> Display.print_shop_message "There are no more pages."
+  | Shop.Complete -> "Action completed."
+  | Shop.Empty_slot -> "That slot is empty."
+  | Shop.Not_enough_gold -> "You don't have enough gold."
+  | Shop.Not_enough_good -> "You don't have enough of that good."
+  | Shop.Not_sellable -> "Cards cannot be sold."
+  | Shop.Invalid_action -> "Invalid choice. Try again."
+  | Shop.No_previous_page -> "You are already on the first page."
+  | Shop.No_next_page -> "There are no more pages."
 
 (** [loop_shop rng title player] runs a shop encounter and returns the player
     after the player leaves the shop. *)
-let loop_shop rng title player =
+let loop_shop (rng : Random.State.t) (title : string) (player : Player.t) =
   Display.print_section title;
   let shop = Shop.init_shop rng player in
-  let rec shop_loop state =
+  let print_last_message_helper msg_opt =
+    match msg_opt with
+    | None -> ()
+    | Some message -> Display.print_shop_message ("Feedback: " ^ message)
+  in
+
+  let rec shop_loop state last_message_opt =
     if Shop.get_status state = Shop.Leaving then player
     else
       let status = Shop.get_status state in
@@ -81,7 +90,7 @@ let loop_shop rng title player =
 
       (match Shop.get_selected state with
       | None ->
-          Display.flush ();
+          print_last_message_helper last_message_opt;
           Display.print_shop player items mode;
           if status = Shop.Buying then Display.print_shop_inventory player;
           Display.print_shop_menu mode (List.length items)
@@ -89,7 +98,7 @@ let loop_shop rng title player =
           let name, item_type, _, price, details =
             List.nth items (selected - 1)
           in
-          Display.flush ();
+          print_last_message_helper last_message_opt;
           Display.print_shop_item_details name item_type price details;
           Display.print_message
             (if item_type = "Card" then
@@ -102,15 +111,16 @@ let loop_shop rng title player =
       let input = read_line () |> String.trim in
       let choice = int_of_string_opt input in
       let updated_state, result = Shop.run_shop state choice in
-      shop_result_message result;
-      shop_loop updated_state
+      let feedback_message = shop_result_message result in
+
+      Display.super_flush ();
+      shop_loop updated_state (Some feedback_message)
   in
-  shop_loop shop
+  shop_loop shop None
 
 (** [run_combat_encounter_with_enemies rng player enemies] runs a combat
     encounter against [enemies] and returns the updated player. *)
 let run_combat_encounter_with_enemies rng player enemies title =
-  Display.flush ();
   Display.print_section title;
   let combat = Combat.init_combat rng player enemies in
   let rec combat_loop () =
@@ -138,16 +148,12 @@ let run_combat_encounter_with_enemies rng player enemies title =
               Display.print_message "Press Enter to return to card selection.";
               ignore (read_line ())
           | _ -> Combat.run_combat rng combat (int_of_string_opt action)));
-      Display.flush ();
+      Display.weaker_flush ();
       combat_loop ())
   in
   combat_loop ();
   let updated_player = Combat.get_player combat in
-  if not (Player.check_alive updated_player) then (
-    Display.print_message
-      "You were defeated. Press Enter to display the final combat information.";
-    let _ = read_line () in
-    display_combat combat);
+  if not (Player.check_alive updated_player) then display_combat combat;
   Display.print_section "COMBAT OVER";
   print_endline "";
   if Player.check_alive updated_player then
@@ -160,6 +166,7 @@ let run_combat_encounter_with_enemies rng player enemies title =
           | Error message -> Display.print_message message)
       enemies
   else Display.print_message "You were defeated.";
+  input_wait ();
   updated_player
 
 (** [run_combat_encounter rng player] runs a normal combat encounter. *)
@@ -200,6 +207,7 @@ let update_progress state encounter updated_player =
 
 (** [execute_stage state] executes the selected encounter. *)
 let execute_stage state =
+  Display.weaker_flush ();
   Display.print_stage state.stage max_stages;
   let encounter = next_encounter state in
   match encounter with
@@ -218,6 +226,7 @@ let calculate_score player = Player.get_gold player + goods_value player
 
 (** [sell_all_goods player] displays the final selling phase. *)
 let sell_all_goods player =
+  Display.weaker_flush ();
   Display.print_selling_phase (goods_value player);
   player
 
@@ -226,7 +235,8 @@ let finish_game player =
   let final_player = sell_all_goods player in
   let score = calculate_score final_player in
   Display.print_final_report final_player score;
-  Display.print_goodbye ()
+  Display.print_goodbye ();
+  input_wait ()
 
 (** [game_loop state] continues through all stages until they are completed or
     the player is defeated. *)
@@ -243,6 +253,7 @@ let rec game_loop state =
 let start_game seed name =
   let rng = Random.State.make [| seed |] in
   Display.print_banner ();
+  input_wait ();
   let player =
     Player.init_player name 100 5 100 (max 10 initial_starting_cards_count) 10
   in
