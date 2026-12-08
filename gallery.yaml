@@ -1,0 +1,35 @@
+---
+group:
+  - name: Brian Chen
+    netid: bc544
+  - name: Anish Dhawan
+    netid: akd82
+  - name: Owen Dong
+    netid: od89
+  - name: Gabriel Xu
+    netid: gx57
+  - name: Nuo Xiang Yan
+    netid: ny227
+
+# Set to true only if your team wants a public gallery entry.
+publish: false
+
+title: "Sell the Spice"
+git-repo: "https://github.com/NerdyBwi/sell-the-spice"
+demo-video-url: "https://youtu.be/RjluSmOIYZw"
+
+desc: >
+  Sell The Spice is a turn-based roguelike deckbuilder game you play
+  in the terminal. You are a spice trader traveling through the desert. In the
+  process, in ten stages, you have to fight against ghouls, bandits, and a
+  sentient cactus, using a deck of cards, and stopping by shops to buy new
+  cards and spices. Each spice increases your total score, and some of the
+  spices increase your abilities as well, for example, Nutmeg increases
+  attack, and Cardamom increases your maximum HP, making each shopping
+  decision a choice between survival and earning money. Poison your enemy,
+  protect yourself from big damage, and try to defeat the 500-HP Raider
+  Lord at the end of the game. Each run is based on a seed, which means that
+  you can replay the run or even challenge your friend to get better scores
+  on the same one. We particularly liked the way we designed the cards and
+  goods to fit each other, like building up the poison until it deals damage
+  greater than your attacks.
